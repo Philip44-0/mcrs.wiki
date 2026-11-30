@@ -1,1 +1,77 @@
-Welcome to the mcrs wiki!
+# MCRS – Modular Cash Register System
+
+A modular cash register and order system for clubs, voluntary fire brigades, restaurants and similar
+events. It runs on a PC or laptop on site; the waiters' phones are the order pads. Everything beyond a
+small skeleton is a replaceable module.
+
+**Current version:** [1.1.0](https://github.com/Philip44-0/mcrs/releases/latest) · all milestones
+M00 to M10 done · still open: trying the HTTPS guide on a real phone
+([#77](https://github.com/Philip44-0/mcrs/issues/77)).
+
+## What it does
+
+- **Waiters** pick a table, tap items into a draft bill (with notes), send orders and close the bill
+  when the guests pay. Orders that get no answer wait on the phone and go out by themselves later.
+- **Kitchen and bar** get tickets on a kitchen display and on an ESC/POS network printer, routed by
+  rules (for example drinks to the bar printer).
+- **Administrators** manage users and roles, menu, prices, stock, tables and settings; see reports
+  with CSV and JSON export; cancel sent lines with a reason and a log; export and import the setup.
+- Live updates on every phone, light and dark mode, English and German, installable as an app.
+
+## Getting started
+
+| I want to …                        | Read                                                                                                                                 |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| run MCRS at an event or restaurant | [Deployment guide](https://github.com/Philip44-0/mcrs/blob/main/docs/deployment.md)                                                  |
+| use HTTPS (install the app)        | [HTTPS guide](https://github.com/Philip44-0/mcrs/blob/main/docs/https.md)                                                            |
+| update an installation             | [Deployment guide, section 9](https://github.com/Philip44-0/mcrs/blob/main/docs/deployment.md#9-updates) (`update-mcrs.cmd`)         |
+| write my own module                | [Module author's handbook](https://github.com/Philip44-0/mcrs/blob/main/docs/module-authors.md)                                      |
+| translate MCRS                     | [Translating](https://github.com/Philip44-0/mcrs/blob/main/docs/translating.md)                                                      |
+| style a module                     | [Styling guide](https://github.com/Philip44-0/mcrs/blob/main/docs/styling.md)                                                        |
+| make a release                     | [Releasing](https://github.com/Philip44-0/mcrs/blob/main/docs/releasing.md)                                                          |
+| contribute                         | [Contributing](https://github.com/Philip44-0/mcrs/blob/main/docs/CONTRIBUTING.md)                                                    |
+| understand the whole design        | [Specification](MCRS-Specification) (copy) · [in the repository](https://github.com/Philip44-0/mcrs/blob/main/docs/specification.md) |
+
+## Installing in short
+
+1. Install [Node.js](https://nodejs.org) 24 LTS.
+2. Download `mcrs-vX.Y.Z.zip` from the [newest release](https://github.com/Philip44-0/mcrs/releases/latest),
+   unpack it (for example to `C:\mcrs`), run `npm ci --omit=dev` there.
+3. Double-click `start-mcrs.cmd`, open `http://localhost:3000`, create the administrator right away.
+4. Phones open `http://<address of the PC>:3000`.
+5. Later versions: close MCRS, double-click `update-mcrs.cmd`.
+
+## Modules
+
+| Module            | What it adds                                                      |
+| ----------------- | ----------------------------------------------------------------- |
+| `storage-sqlite`  | The database (required)                                           |
+| `auth`            | Users, roles, login, the user admin page (required)               |
+| `settings`        | The cog and the settings page (required)                          |
+| `dialogs`         | Popups (required while `auth` needs them)                         |
+| `catalog`         | Categories, sub-categories and items with prices                  |
+| `tables`          | Table labels                                                      |
+| `orders`          | Bills, sending orders, paying                                     |
+| `stock`           | Remaining quantities, sold out, restocking after cancellations    |
+| `back-button`     | The back button in the top bar                                    |
+| `theme`           | Light, dark or like the device                                    |
+| `i18n`            | Other languages and the language picker                           |
+| `reorder`         | Moving entries in admin lists                                     |
+| `import-export`   | The whole setup as one `.mcrs` file                               |
+| `output`          | Routing tickets and receipts to printers and displays             |
+| `kitchen-display` | The kitchen's screen at `/display`                                |
+| `escpos-printer`  | An ESC/POS network printer                                        |
+| `reports`         | Revenue per day, item, category, waiter, table; CSV and JSON      |
+| `cancellations`   | Cancelling sent lines with a reason and a log                     |
+| `pwa`             | Installable app, app files on the phone, offline queue for orders |
+| `daily-special`   | The handbook's example module (not installed by default)          |
+
+Every optional module can be removed in `mcrs.config.json`; `npm run test:removal` checks that on
+every change.
+
+## Links
+
+[Repository](https://github.com/Philip44-0/mcrs) ·
+[Releases](https://github.com/Philip44-0/mcrs/releases) ·
+[Issues](https://github.com/Philip44-0/mcrs/issues) ·
+[Milestones](https://github.com/Philip44-0/mcrs/milestones) · License: GPL-2.0

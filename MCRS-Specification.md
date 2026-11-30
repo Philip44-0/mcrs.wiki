@@ -1,6 +1,8 @@
 # MCRS – Modular Cash Register System: Specification
 
-**Status:** Draft 0.1 · **Repository:** https://github.com/Philip44-0/mcrs · **License:** GPL-2.0
+> This page is a copy of [`docs/specification.md`](https://github.com/Philip44-0/mcrs/blob/main/docs/specification.md) at version 1.1.0 (Draft 0.77). The file in the repository is the one that counts; it changes with the code.
+
+**Status:** Draft 0.77 · **Repository:** https://github.com/Philip44-0/mcrs · **License:** GPL-2.0
 
 A modular cash register / order system for clubs, voluntary fire brigades and similar events.
 Angular client, Express server, everything except a small skeleton is a replaceable module.
@@ -11,7 +13,7 @@ Angular client, Express server, everything except a small skeleton is a replacea
 
 1. **The skeleton is the only constant.** Everything else (catalog, stock, tables, orders, reports, language, theme, back button, dialogs, printing, …) is a module.
 2. **Every module can be removed or rewritten** by someone else, as long as the contracts it provides or requires are respected.
-3. **Modules never touch each other's data.** They talk through *contracts* (direct calls), *events* (notifications) and *hooks* (guards and filters).
+3. **Modules never touch each other's data.** They talk through _contracts_ (direct calls), _events_ (notifications) and _hooks_ (guards and filters).
 4. **Each module owns its data model.** There is no global schema.
 5. **No hot swapping.** The module list is read at startup and locked. Changing modules means stopping the system, editing the config, restarting (and rebuilding the client).
 6. **Mobile first**, but fully usable on desktop.
@@ -28,17 +30,17 @@ Angular client, Express server, everything except a small skeleton is a replacea
 
 ## 2. Terminology
 
-| Term | Meaning |
-|---|---|
-| **Skeleton / core** | Module loader, registry, contracts, event bus, API router, SSE hub, client shell. Not a module. |
-| **Module** | A folder with a `module.json` manifest and a server part, a client part, or both. |
-| **Capability** | A named, versioned service a module provides, e.g. `storage@1`, `catalog@1`. |
-| **Contract** | The TypeScript interface behind a capability, defined in `packages/shared`. |
-| **Event** | Fire-and-forget notification: "something happened" (past tense). |
-| **Hook** | A synchronous extension point. *Guard*: may reject an action. *Filter*: may transform a value. |
-| **Slot** | A named place in the Angular UI where modules contribute components. |
-| **Fingerprint** | SHA-256 over the sorted list of installed `id@version` entries. |
-| **Required module** | Cannot be removed: `auth`, `settings`, one `storage` provider. |
+| Term                | Meaning                                                                                                                                                                                                                                                              |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Skeleton / core** | Module loader, registry, contracts, event bus, API router, SSE hub, client shell. Not a module.                                                                                                                                                                      |
+| **Module**          | A folder with a `module.json` manifest and a server part, a client part, or both.                                                                                                                                                                                    |
+| **Capability**      | A named, versioned service a module provides, e.g. `storage@1`, `catalog@1`.                                                                                                                                                                                         |
+| **Contract**        | The TypeScript interface behind a capability, defined in `packages/shared`.                                                                                                                                                                                          |
+| **Event**           | Fire-and-forget notification: "something happened" (past tense).                                                                                                                                                                                                     |
+| **Hook**            | A synchronous extension point. _Guard_: may reject an action. _Filter_: may transform a value.                                                                                                                                                                       |
+| **Slot**            | A named place in the Angular UI where modules contribute components.                                                                                                                                                                                                 |
+| **Fingerprint**     | SHA-256 over the sorted list of installed `id@version` entries.                                                                                                                                                                                                      |
+| **Required module** | Cannot be removed: `auth`, `settings`, one `storage` provider. The server refuses to start without a provider of `storage@1`, `auth@1` and `settings@1` (`REQUIRED_CAPABILITIES`), naming the missing one. `dialogs` cannot go either while `auth` needs `dialog@1`. |
 
 ---
 
@@ -49,6 +51,7 @@ npm workspaces monorepo.
 ```
 mcrs/
 ├─ mcrs.config.json              # the single source of truth for installed modules
+├─ .github/workflows/ci.yml      # CI: lint, format check, build, test
 ├─ package.json                  # workspaces
 ├─ apps/
 │  ├─ server/                    # entry point: starts core-server with the config
@@ -77,7 +80,7 @@ Layout of a single module:
 modules/stock/
 ├─ module.json                   # manifest (section 5)
 ├─ server/index.ts               # optional server part
-├─ client/index.ts               # optional Angular part (standalone components)
+├─ client/index.ts               # optional Angular part: default export ClientModule (standalone components)
 ├─ i18n/en.json                  # English strings (other languages optional)
 ├─ styles/                       # module CSS using design tokens
 └─ tests/
@@ -95,13 +98,17 @@ modules/stock/
   "mismatchPolicy": "block",
   "modules": [
     { "id": "storage-sqlite", "path": "modules/storage-sqlite", "config": { "file": "mcrs.db" } },
-    { "id": "auth",          "path": "modules/auth", "config": { "secureCookie": "auto" } },
-    { "id": "settings",      "path": "modules/settings" },
-    { "id": "dialogs",       "path": "modules/dialogs" },
-    { "id": "catalog",       "path": "modules/catalog" },
-    { "id": "tables",        "path": "modules/tables" },
-    { "id": "orders",        "path": "modules/orders" },
-    { "id": "stock",         "path": "modules/stock" }
+    {
+      "id": "auth",
+      "path": "modules/auth",
+      "config": { "secureCookie": "auto", "sessionHours": 12 }
+    },
+    { "id": "settings", "path": "modules/settings" },
+    { "id": "dialogs", "path": "modules/dialogs" },
+    { "id": "catalog", "path": "modules/catalog" },
+    { "id": "tables", "path": "modules/tables" },
+    { "id": "orders", "path": "modules/orders" },
+    { "id": "stock", "path": "modules/stock" }
   ]
 }
 ```
@@ -110,6 +117,64 @@ modules/stock/
 - The same file drives both the server and the generated client module list, so both sides always agree on what is installed.
 - `config` is validated against the module's `configSchema` (section 5).
 - `mismatchPolicy`: `"block"` (default, the client shows the mismatch screen and stops) or `"warn"` (the client shows it dismissably and continues).
+- `clientDir` (0.73): the built client, relative to the config file (default `apps/client/dist/client/browser`). When it holds an `index.html`, the server serves it next to the API: its files (with a content hash: cached for a year; the rest `no-cache`) and `index.html` for every other page address (GET, no file extension, accepts HTML), so reloads and bookmarks work. `/api` is never answered from there. Every address may ask for 1000 app files a minute (`express-rate-limit`; more get 429 with `Retry-After`; the API is not counted; behind a reverse proxy all phones share the proxy's address). Without a build the server serves the API only.
+- `https` (0.73): `{ "cert": "…", "key": "…" }`, PEM files relative to the config file. With it the server speaks HTTPS on `port`; a file that cannot be read stops the start. Without it plain HTTP. The options for a local network (plain HTTP, mkcert, Caddy, a real domain) are compared in `docs/https.md`.
+- Production builds do not inline critical CSS: its loader is an inline script, which the server's content security policy (`script-src 'self'`) blocks, and the full stylesheet would stay at `media="print"`.
+
+### 4.1 Module sources
+
+Each entry in `modules` has an `id` and exactly one source:
+
+| Property  | Meaning                                                                                                                                |
+| --------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `path`    | A folder, relative to the config file. It may be outside `modules/`, for example `../my-private-modules/printer`.                      |
+| `package` | An npm package name, resolved from `node_modules`. It can be installed from the registry, a git URL or a tarball made with `npm pack`. |
+
+```json
+{ "id": "printer", "path": "../my-private-modules/printer" }
+{ "id": "output-escpos", "package": "mcrs-module-output-escpos", "config": { } }
+```
+
+Local and package modules behave identically. The fingerprint depends only on the `id` and `version`
+in `module.json`, never on where a module comes from.
+
+How a source is resolved:
+
+- **`path`** is resolved relative to the folder of `mcrs.config.json`. Absolute paths work as well.
+- **`package`** is looked up the way Node does it: in the `node_modules` folder next to the config
+  file, then in the `node_modules` of each parent folder. Links are followed, so workspace packages
+  and packages installed with `npm install <folder>` work. The package names must be valid npm names
+  (lowercase, optionally scoped such as `@acme/mcrs-printer`).
+- In both cases `module.json` has to be in the root folder of the module.
+- If the `package.json` of a package names a different `version` than its `module.json`, a warning
+  is shown. The version in `module.json` is the one that counts.
+- A package that cannot be found is reported with the command to install it
+  (`npm install <name>`).
+
+A module shipped as an npm package:
+
+- contains `module.json` and a **compiled** server part,
+- contains the client part built as an Angular library (with `ng-packagr`),
+- lists `@mcrs/shared` and the `@angular/*` packages as `peerDependencies`, so that only one copy of
+  each exists in the final application.
+
+**Trust warning:** the server part of a module runs with the full rights of the server process. It
+can read the whole database, including password hashes. The client part runs in the browser of every
+user. Only install modules from sources you trust.
+
+For the Angular client, modules inside the repository are imported through a TypeScript path alias,
+and modules from npm are imported by package name. The generated module list (section 11.1) handles
+both.
+
+### 4.2 Environment variables
+
+| Variable      | Meaning                                                                                                                                                                      |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PORT`        | Overrides `port` from `mcrs.config.json`. Default when neither is set: `3000`.                                                                                               |
+| `MCRS_CONFIG` | Path of the config file. Default: the first `mcrs.config.json` in the working folder or a parent folder (server), the one in the repository root (client module list, 11.1). |
+
+During development, variables can be put into `apps/server/.env`, which is not committed (it is
+listed in `.gitignore`).
 
 ---
 
@@ -134,18 +199,18 @@ modules/stock/
 }
 ```
 
-| Field | Required | Description |
-|---|---|---|
-| `id` | yes | Unique, lowercase, `[a-z0-9-]`. Used as route namespace and data prefix. |
-| `name`, `version` | yes | Display name, semver. |
-| `mcrs` | yes | Semver range of the skeleton API this module supports. |
-| `parts` | yes | Any of `"server"`, `"client"`. A module without `server` is registered manifest-only on the server (so fingerprints still match). |
-| `provides` | no | Capabilities as `name@major`. By default a capability has exactly one provider. Object form `{ "name": "output.target@1", "multi": true }` allows several. |
-| `requires` | no | Capabilities that must be provided by some installed module. |
-| `optional` | no | Capabilities used if present. |
-| `schemaVersion` | no | Version of the module's own data format (used for migrations and import/export). |
-| `exportable` | no | Module takes part in JSON import/export. |
-| `configSchema` | no | JSON Schema for the module's `config` block. |
+| Field             | Required | Description                                                                                                                                                |
+| ----------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`              | yes      | Unique, lowercase, `[a-z0-9-]`. Used as route namespace and data prefix.                                                                                   |
+| `name`, `version` | yes      | Display name, semver.                                                                                                                                      |
+| `mcrs`            | yes      | Semver range of the skeleton API this module supports.                                                                                                     |
+| `parts`           | yes      | Any of `"server"`, `"client"`. A module without `server` is registered manifest-only on the server (so fingerprints still match).                          |
+| `provides`        | no       | Capabilities as `name@major`. By default a capability has exactly one provider. Object form `{ "name": "output.target@1", "multi": true }` allows several. |
+| `requires`        | no       | Capabilities that must be provided by some installed module.                                                                                               |
+| `optional`        | no       | Capabilities used if present.                                                                                                                              |
+| `schemaVersion`   | no       | Version of the module's own data format (used for migrations and import/export).                                                                           |
+| `exportable`      | no       | Module takes part in JSON import/export.                                                                                                                   |
+| `configSchema`    | no       | JSON Schema for the module's `config` block.                                                                                                               |
 
 Rules:
 
@@ -164,7 +229,7 @@ Startup sequence (server):
 3. Build the capability map. Check that all `requires` are satisfied and that no single-provider capability has two providers.
 4. Detect dependency cycles; sort topologically.
 5. Compute fingerprints (section 9).
-6. **Freeze the registry.** From here on the module list cannot change.
+6. **Freeze the registry.** From here on the module list cannot change. Registering a module afterwards throws a `RegistryFrozenError`.
 7. For each module in order: `register(ctx)` (declare routes, hooks, event listeners, collections, client settings).
 8. Run collection migrations through the storage provider.
 9. For each module in order: `start(ctx)`.
@@ -181,29 +246,78 @@ MCRS cannot start:
   ✖ capability "storage@1" is provided twice: storage-sqlite, storage-postgres
 ```
 
-Server module shape:
+### 6.1 Dependency rules
+
+- A capability name includes the major version of its contract: `catalog@1` and `catalog@2` are
+  different capabilities.
+- A capability has exactly one provider, unless **every** provider declares it with
+  `"multi": true`.
+- Everything in `requires` has to be provided by an installed module; otherwise startup stops.
+  `optional` never stops startup.
+- Modules are started so that providers come before the modules that need them. This also applies to
+  optional dependencies that are present. Modules without a relation keep the order of
+  `mcrs.config.json`.
+- A cycle among the `requires` is an error and is reported with its path (`a -> b -> a`). An optional
+  dependency that would close a cycle is ignored, with a warning.
+- A module that requires a capability it provides itself gets a warning, not an error.
+- The checks run when every module could be read. All dependency problems are reported together.
+
+### 6.2 Server modules, lifecycle and shutdown
 
 ```ts
 export interface ServerModule {
-  register(ctx: ModuleContext): void | Promise<void>;
-  start?(ctx: ModuleContext): void | Promise<void>;
-  stop?(ctx: ModuleContext): void | Promise<void>;
+  register(context: ModuleContext): void | Promise<void>; // required
+  start?(context: ModuleContext): void | Promise<void>;
+  stop?(context: ModuleContext): void | Promise<void>;
 }
 
 export interface ModuleContext {
-  id: string;
-  config: unknown;                          // validated config block
-  log: Logger;
-  routes: RouteRegistry;                    // routes.add({ method, path, access, handler })
-  events: EventBus;
-  hooks: HookRegistry;
-  capabilities: {
-    provide<T>(name: string, impl: T): void;
-    get<T>(name: string): T;                // required capability, throws at startup if missing
-    tryGet<T>(name: string): T | undefined; // optional capability
+  readonly id: string;
+  readonly config: Readonly<Record<string, unknown>>; // validated config block, with defaults, read-only
+  readonly dataDir: string; // absolute path of the data directory
+  readonly log: Logger; // every line starts with [<id>]
+  readonly routes: ModuleRoutes; // routes.add({ method, path, access, handler })
+  readonly events: ModuleEvents; // listen, emit, outbox
+  readonly hooks: ModuleHooks; // guard, filter, runGuards, applyFilters
+  readonly modules: readonly InstalledModule[]; // every installed module: { id, manifest, config }, frozen
+  readonly capabilities: {
+    provide<T>(name: string, implementation: T): void; // only inside register(), only what "provides" declares
+    get<T>(name: string): T; // listed in "requires"; throws when there are several providers
+    tryGet<T>(name: string): T | undefined; // listed in "requires" or "optional"
+    getAll<T>(name: string): T[]; // all providers (for multi capabilities)
   };
 }
 ```
+
+**Entry file.** The server part of a module is the first of these files that exists in the module
+folder: `server/index.js`, `server/index.mjs`, `server/index.ts`. Built JavaScript wins over
+TypeScript source, and TypeScript needs a runtime that can run it (`tsx` in development). The entry
+exports the module as default export, or as named exports `register`, `start` and `stop`.
+`register` is required. Modules without a server part (`parts` has no `"server"`) are skipped.
+
+**Order.**
+
+1. Load: every server part is imported. A broken entry is found before any module code runs.
+2. `register(context)` in dependency order.
+3. The migrations (the storage module's collections), once, after all modules registered.
+4. `start(context)` in dependency order.
+5. On shutdown: `stop(context)` in the reverse of the start order.
+
+**Capabilities.** A module may only provide what its `module.json` declares, only inside
+`register()`, and has to provide everything it declares. It may only ask for capabilities it lists in
+`requires` (`get`) or `requires` / `optional` (`tryGet`, `getAll`). A provider is always registered
+before the modules that need it, so `get()` works in `register()` as well as in `start()`.
+
+**Errors.** An error in any phase aborts the startup. The message names the module and the phase,
+for example `module "stock" failed in start(): ...`, the modules that already started are stopped
+again in reverse order, and the process exits with code 1.
+
+**Shutdown.** On `SIGINT` (Ctrl+C) or `SIGTERM` the server stops accepting connections and then
+stops the modules in reverse start order. A module that takes longer than 10 seconds to stop is
+given up on, and an error in one `stop()` does not keep the others from stopping. A second signal
+during the shutdown ends the process immediately.
+
+`routes` is the module's view of the route registry (section 10).
 
 ---
 
@@ -211,80 +325,124 @@ export interface ModuleContext {
 
 Contracts live in `packages/shared/contracts`. A module provides a contract by calling `ctx.capabilities.provide(name, impl)`.
 
-| Capability | Provided by (default) | Purpose |
-|---|---|---|
-| `storage@1` | `storage-sqlite` | Persistence for all modules (required, exactly one) |
-| `auth@1` | `auth` | Current user, role checks (required) |
-| `settings@1` | `settings` | Registry for settings sections (required) |
-| `catalog@1` | `catalog` | Categories, items, orderable lookup |
-| `tables@1` | `tables` | Which tables exist |
-| `orders@1` | `orders` | Bills, orders, payment |
-| `stock@1` | `stock` | Remaining quantities |
-| `live@1` | core | Server-Sent Events publishing |
-| `dialog@1` | `dialogs` | Dialog service on the client |
-| `output.target@1` (multi) | output drivers | Printers, displays, … |
+| Capability                 | Provided by (default) | Purpose                                             |
+| -------------------------- | --------------------- | --------------------------------------------------- |
+| `storage@1`                | `storage-sqlite`      | Persistence for all modules (required, exactly one) |
+| `auth@1`                   | `auth`                | Current user, role checks (required)                |
+| `settings@1`               | `settings`            | Global settings on the server (required, see 12.2)  |
+| `catalog@1`                | `catalog`             | Categories, items, orderable lookup                 |
+| `tables@1`                 | `tables`              | Which tables exist                                  |
+| `orders@1`                 | `orders`              | Bills, orders, payment                              |
+| `stock@1`                  | `stock`               | Remaining quantities                                |
+| `live@1`                   | core                  | Server-Sent Events publishing                       |
+| `dialog@1`                 | `dialogs`             | Dialog service on the client                        |
+| `output.target@1` (multi)  | output drivers        | Printers, displays, …                               |
+| `export.section@1` (multi) | exportable modules    | A module's part of the export file (section 15)     |
 
 ### 7.1 Storage contract
 
-The storage contract is deliberately small so that other databases can implement it. It is a collection store, not SQL, so a module cannot depend on joins.
+The contract is written out, with the exact behaviour of every operation in its comments, in
+`packages/shared/src/storage.ts`. It is a small **collection store**, not SQL: no joins and no raw
+queries, so that any database can implement it. A module that needs more combines records itself.
 
 ```ts
-export interface StorageProvider {
-  defineCollection(def: CollectionDef): Promise<void>;
+interface StorageProvider {
+  defineCollection(definition: CollectionDef): Promise<void>; // records the definition (in register())
+  migrate(): Promise<void>; // only the core calls it, before the first start()
   collection<T extends BaseRecord>(name: string): Collection<T>;
-  transaction<R>(fn: (tx: Tx) => Promise<R>): Promise<R>;
+  transaction<R>(work: (tx: Tx) => Promise<R>): Promise<R>;
 }
 
-export interface CollectionDef {
-  name: string;                                   // must start with "<moduleId>_"
-  schemaVersion: number;
-  fields: Record<string, FieldType>;              // string | number | boolean | json | datetime
-  unique?: string[][];                            // uniqueness among non-deleted records
-  indexes?: string[][];
-  migrations?: Record<number, (tx: Tx) => Promise<void>>;
-}
-
-export interface BaseRecord {
-  id: string;            // UUIDv7, may be generated by the client
-  createdAt: string;     // ISO 8601 UTC
-  updatedAt: string;
-  deletedAt: string | null;   // soft delete
-  rev: number;           // optimistic concurrency
-}
-
-export interface Collection<T extends BaseRecord> {
-  get(id: string, tx?: Tx): Promise<T | null>;
-  list(query?: Query, tx?: Tx): Promise<T[]>;
-  insert(doc: Omit<T, keyof BaseRecord> & { id?: string }, tx?: Tx): Promise<T>;
-  update(id: string, patch: Partial<T>, opts?: { ifRev?: number }, tx?: Tx): Promise<T>;
-  /** Atomic numeric change. Fails (ok:false) instead of going below min / above max. */
-  adjust(id: string, field: string, delta: number,
-         opts?: { min?: number; max?: number }, tx?: Tx): Promise<{ ok: boolean; value: number }>;
-  remove(id: string, tx?: Tx): Promise<void>;     // soft delete
-  restore(id: string, tx?: Tx): Promise<void>;
-  purge(id: string, tx?: Tx): Promise<void>;      // hard delete, explicit only
-}
-
-export interface Query {
-  where?: Record<string, string | number | boolean | null | { in: unknown[] }>;
-  orderBy?: Array<[field: string, dir: 'asc' | 'desc']>;
-  limit?: number;
-  offset?: number;
-  includeDeleted?: boolean;                       // default false
+interface Collection<T extends BaseRecord> {
+  get(id, options?: { includeDeleted?; tx? }): Promise<T | null>;
+  list(query?: Query, options?: { tx? }): Promise<T[]>;
+  insert(record: NewRecord<T>, options?: { tx? }): Promise<T>;
+  update(id, patch: RecordPatch<T>, options?: { ifRev?; tx? }): Promise<T>;
+  adjust(id, field, delta, options?: { min?; max?; tx? }): Promise<{ ok: boolean; value: number }>;
+  remove(id, options?: { tx? }): Promise<void>; // soft delete
+  restore(id, options?: { tx? }): Promise<void>;
+  purge(id, options?: { tx? }): Promise<void>; // hard delete
 }
 ```
 
-`adjust` exists so that "take 2 from stock, but never below 0" is one atomic operation and not a read-modify-write race between two waiters.
+**Records.** Every record has the base fields `id`, `createdAt`, `updatedAt`, `deletedAt` and `rev`. The
+storage sets them; a module cannot declare them or change them. `id` is a UUIDv7 (`createId()` in
+`@mcrs/shared` makes one, also in the browser) unless the caller chooses another id (1 to 64 letters,
+digits, `-`, `_`). `rev` is 1 when inserted and goes up by 1 with every change.
+
+**Fields.** The types are `string`, `number`, `boolean`, `datetime` (ISO 8601, UTC) and `json`. Fields
+that are not given are stored as null. `json` fields cannot be searched, sorted or used in `unique` and
+`indexes`.
+
+**Collections.** A name is `<moduleId>_<name>` (for example `stock_levels`); the part before the first
+`_` is the owner, which cannot contain a `_` itself. A module may only define and use its own
+collections. `validateCollectionDef` in `@mcrs/shared` checks a definition (names, types, `unique` and
+`indexes` that only use declared fields, `schemaVersion`, `migrations`); every storage module uses it.
+
+**Operations.**
+
+- Operations on a missing or removed record throw `StorageError('not-found')`, except `get()` (returns
+  null, or the removed record with `includeDeleted`), `restore()` and `purge()`.
+- `insert` throws `duplicate-id`, `unique-violation`, `invalid-field` or `invalid-value`.
+- `update` can be given `ifRev`: another revision means `conflict` and nothing changes.
+- `adjust` adds to a `number` field in one uninterruptible step and refuses (`ok: false`, nothing
+  changed) to cross `min` or `max`. This is how a stock is counted down.
+- `remove` only sets `deletedAt`; removed records disappear from `get`, `list` and `unique`. Removing
+  a removed record, or restoring an active one, changes nothing. `restore` can fail with
+  `unique-violation`.
+- `list` takes `where` (equality, `null`, `{ in: [...] }`), `orderBy`, `limit`, `offset` and
+  `includeDeleted`. Without `orderBy`, records come back ordered by `createdAt`, then `id`.
+
+**Transactions.** `transaction(work)` keeps all changes made with its `tx` when `work` returns, and
+undoes all of them when it throws (the error is thrown on unchanged). Transactions run one after
+another. Only operations that are given the `tx` belong to it.
+
+**Migrations.** `defineCollection` records the definition. `migrate()` creates what is missing, adds
+fields that a newer version declared, and runs `migrations[N]` (from version N-1 to N, in a
+transaction) for every version above the stored one. A fresh collection starts at its `schemaVersion`.
+The storage never throws data away on its own.
+
+**Using collections.** A module can get its collections with `collection(name)` in `register()`, but may
+only use them from `start()` on, after `migrate()` ran; before that, operations throw
+`StorageError('invalid-collection')`. The checks that every storage module needs (ids, writable fields,
+value types, queries) are in `@mcrs/shared` (`checkFieldValue`, `checkQuery`, ...), so that all storage
+modules give the same errors.
+
+**Details that every storage module has to get the same** (the conformance suite checks them):
+
+- `datetime` values and the timestamps of records are strings in exactly the format of
+  `Date.toISOString()` (UTC, with milliseconds), so that they sort and compare as text.
+- Empty values (`null`) sort first when ascending and last when descending. In a `unique` group, a
+  record with an empty field never conflicts.
+- An operation that throws changes nothing, and it does not end the transaction it was part of.
+- A call without `tx` that is made while a transaction runs is not part of it, but it may have to wait
+  for it to finish. Inside the `work` of a transaction, always pass the `tx`; never wait for a call
+  without it, and never start another transaction (it would wait for the one it is in).
+- When inserting, fields whose type allows `null` can be left out.
+
+**Errors.** Every storage module throws `StorageError` with one of the codes `not-found`, `conflict`,
+`unique-violation`, `duplicate-id`, `invalid-field`, `invalid-value`, `invalid-query` and
+`invalid-collection`. Like `Reject`, it is recognised across copies of the package.
 
 ### 7.2 Auth contract
 
 ```ts
 export interface AuthProvider {
-  user(req: Request): AuthUser | null;
-  hasRole(req: Request, ...roles: string[]): boolean;
+  /** The user a request belongs to, or null. May look at the database, so it can be async. */
+  user(request: unknown): AuthUser | null | Promise<AuthUser | null>;
+  /** Optional: whether this is the (active) user's password, for actions that ask for it again. */
+  checkPassword?(userId: string, password: string): Promise<boolean>;
 }
-export interface AuthUser { id: string; username: string; displayName: string; roles: string[]; }
+export interface AuthUser {
+  id: string;
+  username: string;
+  displayName: string;
+  roles: string[];
+}
 ```
+
+The route registry (section 10) asks this capability (`auth@1`) who is calling and checks the roles of
+a route against `AuthUser.roles`.
 
 Roles are an open set of strings. `admin` and `waiter` are defined by the default auth module; other modules may add their own (for example `display`).
 
@@ -297,65 +455,130 @@ export interface Orderable {
   priceCents: number;
   available: boolean;
   unavailableReason?: 'inactive' | 'sold-out' | string;
-  path: string[];                                // e.g. ["Drinks", "Soft drinks"]
+  path: string[]; // e.g. ["Drinks", "Soft drinks"]
 }
 
 export interface CatalogProvider {
   getOrderable(itemId: string, tx?: Tx): Promise<Orderable | null>;
-  listOrderables(subCategoryId: string, req: Request): Promise<Orderable[]>; // passes through the filter hook
+  listOrderables(subCategoryId: string, request?: unknown): Promise<Orderable[]>; // passes through the filter catalog.items.list
   reorder(parentId: string | null, orderedIds: string[]): Promise<void>;
 }
 
 export interface OrdersProvider {
+  // from inclusive, to exclusive (ISO 8601); oldest first
   listPaidBills(range: { from: string; to: string }): Promise<PaidBillSummary[]>;
-  getLine(lineId: string, tx?: Tx): Promise<OrderLine | null>;
+  // 13.7: guards orders.order.cancelling, newest pieces first, record() in the same transaction,
+  // then the event orders.order.cancelled
+  cancelLines(
+    request: CancelRequest,
+    record?: (cancelled: OrderCancelled, tx: Tx) => Promise<void>,
+  ): Promise<OrderCancelled>;
 }
+// PaidBillSummary: { id, tableId, tableLabel (null: table removed), totalCents, paidAt, paidBy,
+//   lines: BillLine & { sentBy, sentAt } }
 ```
 
 Orders store a **snapshot** of item name and price on every line, taken through `getOrderable`. Replacing the catalog module therefore never corrupts order history.
+
+The types are in `@mcrs/shared` (`catalog.ts`). `available` is false when the item, its sub-category or its category is deactivated (`unavailableReason: 'inactive'`), or when a filter of `catalog.items.list` says so (stock: `'sold-out'`). `reorder` takes `null` (the top-level categories), a category (its sub-categories) or a sub-category (its items), and `orderedIds` has to list exactly those children.
 
 ---
 
 ## 8. Events and hooks
 
 ```ts
-ctx.events.on('orders.order.sent', async (e) => { /* react */ });
+// events: tell others what happened
+const stop = ctx.events.on('orders.order.sent', async (order) => {
+  /* react */
+}); // returns an unsubscribe function
 ctx.events.emit('stock.changed', { itemId, quantity });
 
-ctx.hooks.guard('orders.order.sending', async (payload, tx) => {
-  // throw new Reject('stock.soldOut', { itemId }) to abort the whole action
-}, { priority: 100 });
-
+// hooks: take part in what others do
+ctx.hooks.guard(
+  'orders.order.sending',
+  async (order, tx) => {
+    // throw new Reject('stock.soldOut', { itemId }) to abort the whole action
+  },
+  { priority: 100 },
+);
 ctx.hooks.filter('catalog.items.list', (items, req) => items.map(markSoldOut));
+
+// the module that owns an action or a filter point runs them
+await ctx.hooks.runGuards('orders.order.sending', order, tx);
+const visible = ctx.hooks.applyFilters('catalog.items.list', items, req);
 ```
 
-### Naming
+### Naming and ownership
 
-`<moduleId>.<noun>.<verb>`. Events use the past tense (`orders.order.sent`), guards the present participle (`orders.order.sending`), filters describe the data (`catalog.items.list`). Third-party modules may define their own hooks and events under their own id. Payload types are declared in `packages/shared/contracts/events.ts`.
+`<moduleId>.<noun>.<verb>` or `<moduleId>.<verb>`, with lowercase letters, digits and hyphens.
+Events use the past tense (`orders.order.sent`), guards the present participle
+(`orders.order.sending`), filters describe the data (`catalog.items.list`).
+
+- A module may **listen to** any event and **add** guards and filters for any name.
+- A module may only **emit** events and **run** guards and filters whose name starts with its own id.
+  `stock` cannot emit `orders.order.sent`. The check happens when the call is made.
 
 ### Semantics
 
-| Kind | Delivery | Failure behaviour |
-|---|---|---|
-| **Event** | In-process, asynchronous, **after** the transaction commits | A failing listener is logged and never affects the emitter or other listeners |
-| **Guard** | Awaited in priority order **inside** the transaction; receives `tx` | Any rejection aborts the action and rolls everything back; the client gets the rejection code |
-| **Filter** | Synchronous chain in priority order | An exception is logged; the unfiltered value is passed on |
+| Kind       | Delivery                                                                                                                          | Failure behaviour                                                                                                                                                                                                   |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Event**  | In-process and asynchronous: `emit()` returns at once, listeners are called afterwards, all of them, in the order they were added | A listener that throws or rejects is logged (with the module and the event) and ignored. It never affects the sender or the other listeners.                                                                        |
+| **Guard**  | Awaited one after the other, in priority order, **inside** the transaction; receives the payload and `tx`                         | A `Reject` aborts the action and is thrown to the code that runs the guards, which rolls back. Any other error also aborts, as a `HookError` that names the module (a broken guard must not let an action through). |
+| **Filter** | Synchronous chain, in priority order                                                                                              | A filter that throws is logged and skipped; the value is passed on unchanged. A filter that returns a promise is logged and ignored.                                                                                |
+
+**Priority.** Lower numbers run first, the default is 100, hooks with the same priority run in the
+order they were added.
+
+**After the commit.** The bus knows nothing about transactions. Code that emits inside a transaction
+collects the events in an _outbox_ and announces them once the transaction committed:
+
+```ts
+const outbox = ctx.events.outbox();
+await storage.transaction(async (tx) => {
+  await ctx.hooks.runGuards('orders.order.sending', order, tx);
+  // ... write the order ...
+  outbox.emit('orders.order.sent', order);
+});
+outbox.flush(); // not reached when the transaction failed, so nothing is announced
+```
+
+**Shutdown.** Before the modules are stopped, the server waits for listeners that are still running.
+
+### Rejecting an action
+
+```ts
+import { Reject } from '@mcrs/shared';
+throw new Reject('stock.soldOut', { itemId });
+```
+
+The code is what the client sees. `instanceof Reject` does not depend on which copy of
+`@mcrs/shared` created the error (a module installed as an npm package may carry its own copy),
+because the check looks for a marker (`Symbol.for('mcrs.reject')`) and not for the
+class itself.
+
+### Typed payloads
+
+`packages/shared` declares the payloads that are known in three interfaces: `EventPayloads`,
+`GuardPayloads` and `FilterValues`. A name that is listed there gets its payload type checked; any
+other name is allowed with an `unknown` payload, so modules written by someone else can define their
+own events. The shapes in the catalogue are drafts; the module that owns a name defines the final
+shape.
 
 ### Catalogue v1
 
-| Name | Kind | Emitted/run by | Typical listeners |
-|---|---|---|---|
-| `auth.login.succeeded` / `auth.login.failed` | event | auth | audit, live |
-| `catalog.item.created` / `updated` / `removed` | event | catalog | live |
-| `catalog.items.list` | filter | catalog | stock (marks sold out) |
-| `tables.table.changed` | event | tables | live |
-| `orders.order.sending` | guard | orders | stock (reserve quantity) |
-| `orders.order.sent` | event | orders | output, reports, live |
-| `orders.order.cancelling` | guard | cancellations | approval rules |
-| `orders.order.cancelled` | event | cancellations | stock (restock), reports, live |
-| `orders.bill.paying` | guard | orders | – |
-| `orders.bill.paid` | event | orders | output (receipt), reports |
-| `stock.changed` | event | stock | live |
+| Name                                           | Kind   | Emitted/run by | Typical listeners              |
+| ---------------------------------------------- | ------ | -------------- | ------------------------------ |
+| `auth.login.succeeded` / `auth.login.failed`   | event  | auth           | audit, live                    |
+| `catalog.item.created` / `updated` / `removed` | event  | catalog        | live                           |
+| `catalog.items.list`                           | filter | catalog        | stock (marks sold out)         |
+| `tables.table.changed`                         | event  | tables         | live                           |
+| `orders.order.sending`                         | guard  | orders         | stock (reserve quantity)       |
+| `orders.order.sent`                            | event  | orders         | output, reports, live          |
+| `orders.order.cancelling`                      | guard  | orders         | approval rules                 |
+| `orders.order.cancelled`                       | event  | orders         | stock (restock), reports, live |
+| `orders.bill.paying`                           | guard  | orders         | –                              |
+| `orders.bill.paid`                             | event  | orders         | output (receipt), reports      |
+| `stock.changed`                                | event  | stock          | live                           |
 
 ---
 
@@ -369,6 +592,18 @@ fp      = sha256( "mcrs-fp1\n" + lines.join("\n") )       // hex
 display = first 12 hex characters
 ```
 
+Details that make the result identical on every machine:
+
+- The lines are sorted by module id, comparing code unit by code unit (not locale-aware). This is
+  not the same as sorting the whole lines: `stock-x@1.0.0` would come before `stock@1.0.0`, because
+  `-` is smaller than `@`.
+- Lines are joined with `\n` without a trailing newline, the text is encoded as UTF-8, and the hash
+  is written as lowercase hex. A list without modules hashes only the prefix `mcrs-fp1\n`.
+- The algorithm lives in `packages/shared`, including a SHA-256 written in plain TypeScript. Browsers
+  only offer `crypto.subtle` on HTTPS or localhost, and a phone on a plain-HTTP local network has
+  neither. Server and client therefore run exactly the same code.
+- Where a module comes from (folder or package) does not matter, only its `id` and `version`.
+
 Two values are computed from the same config:
 
 - `fingerprint`: all modules.
@@ -378,31 +613,70 @@ Both are shown in the settings module's module overview, and in every export fil
 
 ### Handshake
 
-Before the login screen, the client calls the public endpoint:
+Before the login screen, the client calls the public endpoint `POST /api/_core/handshake` and sends
+the modules its build contains:
 
+```json
+{ "clientApi": "1", "modules": [{ "id": "catalog", "version": "1.0.0" }] }
 ```
-POST /api/_core/handshake
-{ "clientApi": "1", "modules": [ { "id": "catalog", "version": "1.0.0" }, … ] }
-```
+
+- `clientApi` is the major version of the skeleton API the client was built for.
+- The endpoint is public, so the request is limited: at most 200 modules, an id looks like a module
+  id, a version has at most 64 characters (letters, digits, `.`, `+`, `-`), and no id appears twice.
+  A request that does not fit is answered with `400 handshake.invalid` and the list of problems.
+
+The answer:
 
 ```json
 {
   "compatible": false,
   "policy": "block",
-  "server": { "clientFingerprint": "9f2c41aa07be", "fingerprint": "c01d8e5a3b92" },
-  "client": { "clientFingerprint": "51ab99e0c4d7" },
+  "api": { "server": "1", "client": "1" },
+  "server": { "fingerprint": "c01d8e5a3b92…", "clientFingerprint": "9f2c41aa07be…" },
+  "client": { "clientFingerprint": "51ab99e0c4d7…" },
   "diff": {
     "missingOnClient": ["stock@1.0.0"],
     "missingOnServer": [],
     "versionMismatch": [{ "id": "orders", "server": "1.1.0", "client": "1.0.0" }]
-  }
+  },
+  "serviceWorker": false
 }
 ```
 
+- Fingerprints are the full 64 characters; the screens show the first 12.
+- `serviceWorker` is true when the server has the module `pwa`; `false` makes the client remove a service worker left by an earlier build (kill switch, 13.8).
+- `compatible` is true when the API versions match and the client has exactly the modules that the
+  server expects in the client (same ids, same versions).
+- `client.clientFingerprint` is computed by the server from the list it received, so the client does
+  not have to compute anything.
+- `missingOnClient` and `missingOnServer` list `id@version`; `versionMismatch` lists the modules both
+  sides have with different versions. All lists are sorted by id.
+- `policy` is `mismatchPolicy` from `mcrs.config.json`.
+- **Server-only modules never appear** in the answer, only inside the fingerprint over all modules.
+
+`GET /api/_core/health` (public) also reports `fingerprint` and `clientFingerprint`.
+
 On a mismatch:
 
-- **Server** writes a WARN log: both fingerprints and the diff.
-- **Client** shows the **mismatch screen** from the core (it must not depend on any module, so it uses no dialog service): both fingerprints, the three lists, and a hint (reload and clear the cache, or rebuild the client from the current config). With `"block"` the app stops there; with `"warn"` the screen can be dismissed.
+- **Server** writes a WARN log with both client fingerprints and the diff. The same mismatch is
+  reported once as a warning; repeats (a phone with an old app that reloads) are logged quietly.
+- **Client** shows the **mismatch screen** from the core (it must not depend on any module, so it uses
+  no dialog service): both fingerprints, the three lists, and a hint (reload and clear the cache, or
+  rebuild the client from the current config). With `"block"` the app stops there; with `"warn"` the
+  screen can be dismissed.
+
+How the client does it (`@mcrs/core-client`):
+
+- `provideClientModules(clientModules, { versions: clientModuleVersions })` runs the handshake as an
+  app initializer, with the generated module list (section 11.1) and `clientApi` = `CLIENT_API`
+  (`"1"`, has to match the server's `CORE_API_MAJOR`). The app starts after the answer.
+- The shell shows the mismatch screen **instead of** the page of the route. Both client fingerprints
+  (server expects, this app has) show their first 12 characters; a different skeleton API is shown as
+  well. A **Reload** button reloads the page. With `"block"` nothing else can be reached; with
+  `"warn"` **Continue anyway** hides the screen until the next reload.
+- If the server cannot be asked (down, an old server), the app is not stopped: the failure is
+  logged in the browser console and the login fails on its own.
+- The screen uses plain English text until the translation service (11.5) exists.
 
 ---
 
@@ -411,29 +685,97 @@ On a mismatch:
 The skeleton does the heavy lifting so that modules only declare things:
 
 - Create the Express app, open the port, graceful shutdown.
-- `helmet`, JSON body size limit, cookie parsing, request ids, structured logging.
-- Uniform error format: `{ "error": { "code": "stock.soldOut", "message": "…", "details": {…} } }`.
-- Serve the built Angular client with SPA fallback.
-- Handshake endpoint and health endpoint (`/api/_core/health`).
-- Route registry with **mandatory access rules**:
+- Request ids, request logging, security headers, CSRF protection (12.1), JSON bodies with a size limit.
+- One error format for everything.
+- The route registry with mandatory access rules.
+- Serve the built Angular client with SPA fallback, the handshake endpoint (section 9) and the health
+  endpoint (`GET /api/_core/health`, public).
+
+### 10.1 Route registry
 
 ```ts
 ctx.routes.add({
-  method: 'POST',
-  path: '/items',                                  // becomes /api/catalog/items
-  access: { roles: ['admin'] },                    // 'public' | 'authenticated' | { roles: [...] }
-  handler: async (req, res) => { … }
+  method: 'POST',                       // GET, POST, PUT, PATCH or DELETE
+  path: '/items',                       // becomes /api/catalog/items; "/" is /api/catalog itself
+  access: { roles: ['admin'] },         // 'public' | 'authenticated' | { roles: [...] }
+  handler: async (req, res) => { ... }, // Express request and response
 });
 ```
 
-A route without `access` is rejected at startup. Admin-only access is enforced here, on the server, regardless of what the Angular guards do.
+- **`access` is required.** A route without a valid access rule (a missing rule, a typo such as
+  `"Public"`, an empty list of roles) is refused when it is added. The module fails in `register()`
+  and the server does not start. Nothing is public by accident.
+- **Enforced on the server.** For every request to a route that is not public, the registry asks the
+  `auth@1` capability who is calling. Without a user the answer is `401 auth.required`, without one of
+  the roles `403 auth.forbidden`. If there is no auth module, or it fails, the route is not reachable.
+  The user is passed on as `res.locals.user`.
+- **Namespaced.** Routes live under `/api/<moduleId>/`. The same method and path cannot be registered
+  twice, and routes cannot be added once the modules started.
+- Paths start with `/` and contain no spaces, `?`, `#`, `..` or `//`.
+
+### 10.2 Error format
+
+Every error the API answers has the same shape:
+
+```json
+{
+  "error": {
+    "code": "stock.soldOut",
+    "message": "The action was refused.",
+    "details": { "itemId": "..." },
+    "requestId": "..."
+  }
+}
+```
+
+| What happened                                                   | Status           | Code                     |
+| --------------------------------------------------------------- | ---------------- | ------------------------ |
+| A handler throws `new ApiError(status, code, message, details)` | the given status | the given code           |
+| A guard refuses an action with `new Reject(code, details)`      | 409              | the code of the `Reject` |
+| Not logged in                                                   | 401              | `auth.required`          |
+| CSRF token missing or not matching the cookie                   | 403              | `csrf.badToken`          |
+| `Origin` header of another website                              | 403              | `csrf.badOrigin`         |
+| Logged in, but without the role                                 | 403              | `auth.forbidden`         |
+| Unknown endpoint                                                | 404              | `api.notFound`           |
+| The body is not valid JSON                                      | 400              | `request.invalidJson`    |
+| The body is bigger than the limit                               | 413              | `request.tooLarge`       |
+| An encoding the server does not support                         | 415              | `request.unsupported`    |
+| Anything else that is wrong with the request                    | 4xx              | `request.invalid`        |
+| A bug (any other error)                                         | 500              | `server.internalError`   |
+
+The message and details of a bug are never sent to the client. They are logged with the stack and the
+request id, and the client gets a general message with the same request id.
+
+### 10.3 Request ids, logging and security
+
+- **Request id.** Every response has an `X-Request-Id`. An id sent by the client is kept if it is short
+  and harmless (letters, digits, `.`, `_`, `-`, at most 64 characters); otherwise a new one is made.
+- **Logging.** One line when a request is done: method, path **without the query**, status, time, and
+  the request id (and the user id when there is one). 4xx are warnings, 5xx errors. Bodies, cookies
+  and headers are never logged.
+- **Headers.** `helmet` with its defaults, except `upgrade-insecure-requests` in the content security
+  policy: MCRS often runs over plain HTTP on a local network, where that directive would make browsers
+  load everything over HTTPS and fail. The content security policy may need adjusting when the
+  Angular client is served.
+- **Body limit.** JSON bodies up to 100 kB are accepted by default.
 
 ### Realtime (SSE)
 
 - `GET /api/_core/events`, authenticated through the session cookie.
 - Modules publish with `live.publish(topic, payload, { roles? })`.
 - Heartbeat comment every 25 s, `Last-Event-ID` resume from a small ring buffer, client auto-reconnect.
+- The core provides `live@1` (`LiveProvider` in `@mcrs/shared`, implemented by `LiveHub` in core-server): modules list it in `optional` (or `requires`) and use `tryGet`; the planner counts core capabilities as always there, and a module cannot provide one itself.
+- Wire format: every message is one SSE event `id: <epoch>-<seq>` with `data: {"topic": …, "payload": …}` (JSON). The epoch is new for every server start. Topics look like `module.what` (lowercase, dots); `publish` throws otherwise. The stream starts with `retry: 3000`.
+- `roles`: only users with one of the roles get the message, also when it is sent again on a resume. The session is checked when the stream is opened.
+- Resume: the last 200 messages are kept. A reconnect sends `Last-Event-ID` (or `?lastEventId=` for a new `EventSource`, which cannot set headers) and gets what it missed. An id from another server start, or one older than the buffer, gets one message with the topic `live.reset` instead: the client has to load its data again.
+- Shutdown: the server ends the open streams first, because closing the HTTP server waits for every open connection.
+- Client: `LiveService` in `@mcrs/core-client`, started by the shell. It keeps one connection open while somebody is logged in (`CURRENT_USER`) and closes it on logout. `on(topic)` gives the payloads of a topic (an Observable); `changes(...topics)` fires for any of them and for `live.reset` (load the data again); `status` is a signal (`off`, `connecting`, `open`, `retrying`). After an error it closes the connection itself and opens it again after 1 s, 2 s, 4 s, … up to 30 s (±20 %), with `?lastEventId=` of the last event it got; at once when the browser reports `online`. A browser without `EventSource` works without live updates.
 - Typical topics: `catalog.changed`, `stock.changed`, `tables.changed`, `orders.sent`.
+- Published so far (each module lists `live@1` in `optional` and publishes only when it is there):
+  - `catalog.changed` (no payload) after every write request of the catalog that succeeded: categories, items, the switch, deleting and reordering.
+  - `tables.changed` (`{ tableId }`, `null` after reordering) after every change of the tables.
+  - `stock.changed` (`{ itemId, quantity }`) after a level was set and after an order took from it.
+- Open screens: the waiter's category, sub-category and item screens load what they show again on `catalog.changed`, `stock.changed` and `live.reset`; the table selection on `tables.changed`. They load quietly (the old tiles stay until the new ones are there, an error is not shown) and once per burst (150 ms). Without live updates every screen still loads when it is opened.
 
 ---
 
@@ -446,30 +788,55 @@ Standalone components, Signals, lazy-loaded routes, mobile first.
 ```ts
 export interface ClientModule {
   id: string;
-  routes?: Array<{ area: 'public' | 'admin' | 'waiter'; path: string;
-                   loadComponent: () => Promise<unknown>; data?: Record<string, unknown> }>;
-  slots?: SlotContribution[];
+  routes?: Array<{
+    area: 'public' | 'admin' | 'waiter' | 'display';
+    path: string;
+    loadComponent: () => Promise<unknown>;
+    data?: Record<string, unknown>;
+  }>;
+  slots?: SlotContribution[]; // { slot: 'shell.topbar.right', component, order? }
   providers?: Provider[];
-  styles?: string[];
+  styles?: string[]; // CSS text, added to the page once
 }
 ```
 
-`tools/gen-client-modules.mjs` reads `mcrs.config.json` and generates `modules.generated.ts`, which imports only the installed modules' client parts. Removed modules are not in the bundle at all.
+- `provideClientModules(modules)` (from `@mcrs/core-client`) turns the list into the app's providers: the router with all routes, the slot contributions, the modules' providers, and their styles as `<style data-mcrs-module="<id>">` elements. A module id listed twice is refused.
+- A route can have `canActivate` (Angular functional guards) of its own.
+- A module can contribute HTTP interceptors with `{ provide: HTTP_INTERCEPTORS, useClass, multi: true }` in `providers`; the app uses `provideHttpClient(withInterceptorsFromDi())`.
+- Routes live in four areas: `public` at `/<path>`, `admin` at `/admin/<path>`, `waiter` at `/waiter/<path>` and `display` at `/display/<path>` (wall screens such as the kitchen display). Every route gets `data.module` (the module's id). Two modules with the same route are refused at startup. Unknown addresses go to `/`; while no module provides `/`, the core shows a start page there.
+
+`tools/gen-client-modules.mjs` reads `mcrs.config.json` and generates `apps/client/src/app/modules.generated.ts`, which imports only the installed modules' client parts. Removed modules are not in the bundle at all.
+
+- It runs automatically before the client's `start`, `build`, `watch`, `test`, `test:ci` and `lint` (npm `pre` scripts), and by hand with `npm run gen:modules`. The file is not committed. It is rewritten only when its content changes.
+- The client part of a module is `client/index.ts` and exports its `ClientModule` as **default export**.
+- Imports: a module in the repository's `modules/<folder>` through the path alias `@mcrs/modules/<folder>` (mapped to `modules/<folder>/client/index.ts` in `apps/client/tsconfig.json`); a `path` outside `modules/` with a relative import of its `client/index.ts`; a `package` as `<package>/client`.
+- Modules without `"client"` in `parts` are left out, with a note in the file. A module that cannot be found is left out with a warning (the server refuses to start with it anyway). A module that lists `"client"` but has no `client/index.ts` stops the generator with an error.
+- The file also exports `clientModuleVersions` (`id` and `version` of every module with a client part), which the client sends in the handshake (section 9).
+- `MCRS_CONFIG` or `--config <file>` selects another config, `--out <file>` another output file.
 
 ### 11.2 Shell and slots
 
-The shell provides a top bar, a router outlet, the mismatch screen and the slot outlets. Slots are Angular injection tokens with multi providers.
+The shell (`<mcrs-shell>`) provides a top bar, a router outlet, the mismatch screen and the slot outlets. Slots are Angular injection tokens with multi providers (`slotToken(name)`; the same name always gives the same token). `<mcrs-slot name="...">` shows the contributions of a slot sorted by `order` (default 100; equal numbers keep the module order) and nothing when no installed module contributes. The top bar is sticky, at least `--mcrs-tap-target` high and respects the safe-area insets.
 
-| Slot | Typical contributors |
-|---|---|
-| `shell.topbar.left` | `back-button` |
-| `shell.topbar.right` | `settings` (cog) |
-| `settings.section` | `theme`, `i18n`, `settings` (module overview), `output`, `pwa` |
-| `area.menu.admin` / `area.menu.waiter` | `catalog`, `tables`, `reports`, … |
-| `list.row.controls` | `reorder` (up/down buttons, drag handle on desktop) |
-| `catalog.item.form.field` | `stock` (quantity field) |
-| `bill.line.actions` | `cancellations` |
-| `bill.footer.actions` | `orders` (send, pay), `output` (reprint) |
+| Slot                                          | Typical contributors                                           |
+| --------------------------------------------- | -------------------------------------------------------------- |
+| `shell.topbar.left`                           | `back-button`                                                  |
+| `shell.topbar.right`                          | `settings` (cog)                                               |
+| `shell.bottom`                                | `orders` (bill bar)                                            |
+| `settings.section` (12.2)                     | `theme`, `i18n`, `settings` (module overview), `output`, `pwa` |
+| `area.menu.admin` / `area.menu.waiter`        | `catalog`, `tables`, `reports`, …                              |
+| `list.row.controls`                           | `reorder` (up/down buttons, drag handle on desktop)            |
+| `catalog.item.form.field` (`FORM_FIELD_HOST`) | `stock` (quantity field)                                       |
+| `bill.line.actions`                           | `cancellations`                                                |
+| `bill.footer.actions`                         | `orders` (send, pay), `output` (reprint)                       |
+
+`list.row.controls` is on every row of an admin list (catalog, tables). Each row passes its own injector (`<mcrs-slot [injector]>`, `listRowInjector()`), so a contributed component injects `LIST_ROW`: the entry's `id`, its `index` (from 0), the list's `count` and `move(toIndex)`, which moves the entry, saves the new order of that list through the module's `reorder` endpoint and shows it. Without a contributing module the slot stays empty and the list keeps its stored order.
+
+- In the tiles of the catalog and tables lists the slot is a row of its own between the entry and its actions (hidden while empty): a phone tile has no room for more buttons next to the switch, Edit and Delete.
+- The `reorder` module (client only) puts two buttons there: one place earlier (◀) and one place later (▶), because the lists are grids read left to right. Their labels say the position ("Move one place later (now 2 of 3)"). They are disabled at the ends and while a move is being saved. The order is saved by the list's own module (the reorder endpoints of catalog and tables), whose live update shows it to waiters at once.
+- On devices with a mouse or pen (`pointer: fine`) the module adds a grip (⠿) before the buttons, and the whole tile can be dragged to its new place (Angular CDK drag and drop, mixed orientation for the tile grid). The lists belong to other modules, so the module connects them itself: the element around the `list.row.controls` slot is the row, its parent the list (`createDropListRef` / `createDragRef`). A drop calls `move(newIndex)` once, so the whole new order is saved in one request. On touch screens there is no grip; the buttons stay everywhere, also for the keyboard.
+
+`bill.footer.actions` is below the bill view's Send button. The bill view provides `BILL_CONTEXT` (core-client) to it: `tableId`, `tableLabel`, `billId` (null without an open bill), `sentCents`, `newCount`, `pending` (signals) and `reload()`. The orders module puts Pay there (order 10).
 
 ### 11.3 Routes and back navigation
 
@@ -483,29 +850,67 @@ State is part of the URL, so the browser's own back button always works and a re
 /waiter/t/:tableId/bill
 ```
 
+- `/admin`, `/waiter` and `/display` each have a home page (unless a module provides one) that shows the entries of `area.menu.admin` or `area.menu.waiter`, or a note while no installed module has a page there. Unknown addresses inside an area go to its home page; other unknown addresses go to `/`.
+- **Area guards** are contributed by modules: `{ provide: AREA_ACCESS, multi: true, useValue: { area, canActivate } }`. The core runs them for the area and every page in it. A single route can also have its own `canActivate`. The guards only keep people away from screens they cannot use; the server checks every request (section 10).
+
 Bill → back returns to the previous history entry, which is the sub-category the waiter came from. The `back-button` module only adds the visible button (`Location.back()`, with a `data.parent` fallback when there is no history).
+
+- **Back button** (`back-button`, client only, slot `shell.topbar.left`): "‹ Back", at least 44 px.
+  - It counts how many pages of the app lie behind the current one (a new page +1, the browser's back −1, a page opened with `replaceUrl` ±0). Above 0 it calls `Location.back()`; at 0 (the page was opened directly or reloaded) it never leaves the app but goes to the parent page.
+  - The parent is the route's `data.parent`, with `:name` filled in from the address (for example `{ parent: '/waiter/t/:tableId' }`); without one, the home page of the area (`/admin`, `/waiter`); outside an area none, and then the button is only shown when history lies behind.
+  - Not shown on `/`, `/login`, `/admin`, `/waiter` and `/display`.
+  - Parents of the installed pages: `/admin/catalog` → `/admin`, its categories and sub-categories → one level up; `/admin/tables` → `/admin`; `/waiter/tables` → `/waiter`; `/waiter/t/:tableId` → `/waiter/tables`, then one level up each; the bill → `/waiter/t/:tableId`.
 
 ### 11.4 Theming
 
 The core defines design tokens as CSS custom properties, with light and dark palettes selected through `prefers-color-scheme`:
 
 ```
---mcrs-color-bg  --mcrs-color-surface  --mcrs-color-text  --mcrs-color-muted
---mcrs-color-accent  --mcrs-color-danger  --mcrs-radius  --mcrs-space-1…4
---mcrs-font-size-base  --mcrs-tap-target (min 44px)
+--mcrs-color-bg  --mcrs-color-surface  --mcrs-color-text  --mcrs-color-muted  --mcrs-color-border
+--mcrs-color-accent  --mcrs-color-on-accent  --mcrs-color-danger  --mcrs-color-on-danger
+--mcrs-color-backdrop  --mcrs-shadow  --mcrs-radius  --mcrs-space-1…4
+--mcrs-font-size-base  --mcrs-font-family  --mcrs-tap-target (min 44px)
 ```
 
+They are defined in `packages/core-client/src/styles/tokens.css`, which the client build loads first. It also sets the page background, text and font, and gives buttons, inputs and selects at least `--mcrs-tap-target` height (buttons also width). `data-theme="light"` or `"dark"` on `<html>` overrides `prefers-color-scheme`.
+
 - The `theme` module adds a manual light/dark/system choice (`data-theme` attribute, stored per device).
-- A module can override tokens inside its own scope by wrapping its root element with `data-mcrs-module="<id>"` and its own CSS.
+  - A device settings section "Appearance" (`theme.mode`, for everybody) with three choices: like the device, light, dark. The choice is applied at once and kept in the device settings of `theme` (`mcrs.settings.theme`, `{ mode }`); "like the device" removes `data-theme`.
+  - No flash of the other palette: `apps/client/public/theme-boot.js`, loaded in `<head>` before anything is drawn, applies a saved `light` or `dark` (a file, because the Content Security Policy blocks inline scripts). The module applies the choice again when the app starts. Without the module the boot script finds nothing saved and the device's preference applies.
+- `ClientModule.providers` also takes environment providers (for example `provideAppInitializer()`).
+- A module can override tokens inside its own scope with `[data-mcrs-module="<id>"]` in the `styles` of its `ClientModule`. The core sets the attribute: on `<main>` the module of the page shown (`data.module` of the route; none on core pages), and around every slot contribution an element with its module's id (`display: contents`, so the layout does not change).
+- The dark palette defines every colour token of the light one. The styling guide for module authors is `docs/styling.md`.
 - Minimum tap target 44 px, bill bar fixed at the bottom of the screen, safe-area insets respected.
 
 ### 11.5 Translation abstraction
 
-The core exposes `TranslateService.t(key, params?)`. Every module ships `i18n/en.json` with keys prefixed `<moduleId>.`. Without the `i18n` module, English is used. The `i18n` module (Transloco) replaces the implementation, loads further languages (`i18n/de.json`, …), and adds a language picker to `settings.section`. Default language: English.
+The core exposes `TranslateService.t(key, params?)` and the template pipe `t` (`{{ 'settings.title' | t }}`, `{{ 'demo.hello' | t: { name } }}`; `{name}` placeholders are filled in, a key without a text is shown as it is). Every module ships its English texts with keys prefixed `<moduleId>.` in `i18n/en.json` and registers them with `provideTranslations(en)` in its providers (`import en from '../i18n/en.json'`), so English works without the `i18n` module. The `i18n` module loads further languages (`i18n/de.json`, …) and adds a language picker to `settings.section`. Default language: English.
+
+- `TranslateService` keeps the English texts and, over them, the texts of the language shown: `use(language, texts)`. A key the language lacks falls back to English, a key without any text is shown as it is. `language` is a signal; `use()` also sets `<html lang>`. The pipe `t` is not pure, so every text follows a change of language at once, OnPush components included.
+- Build: `tools/gen-client-modules.mjs` (which already writes the client's module list) copies `i18n/*.json` of every installed client module to `apps/client/src/i18n.generated/<id>/` (git-ignored); the build serves them as `i18n/<id>/<lang>.json`. Files of modules that are no longer installed are removed. In the same way a module's `public/` folder (any files, for example a web manifest and icons) is copied to `apps/client/src/public.generated/<id>/` (git-ignored) and served as `/<id>/…`.
+- The `i18n` module (client only): the languages are listed in its `languages.json` (code → the language's own name). The section "Language" (`i18n.language`, device scope, for everybody) shows them; a choice loads the files of every installed module (a missing file means that module stays English), shows them and keeps the choice in the device settings of `i18n` (`{ language }`). When the app starts, an app initializer shows the saved language before the first page (it waits at most 3 s, then English).
+- No Transloco (open decision, settled): the core's contract with `{name}` placeholders, one file per module and per language, and signals does what is needed without a dependency and adapters.
+- The core's own screens (start page, area home, mismatch screen) use keys `core.*` from `packages/core-client/i18n/` (registered by `provideClientModules`); the generator copies their language files as the pseudo-module `_core`, which the `i18n` module loads too. Every module with texts, `auth` and `dialogs` included, has its keys.
+- Languages shipped: English and German (`de`). The German texts avoid a form of address (no "du"/"Sie", infinitives such as "Bitte erneut versuchen"); numbers keep the app's format (3.50).
+- `npm run check:i18n` (part of `npm test`, so also CI) compares every language listed in `languages.json` with `en.json` in every folder: missing files, missing or extra keys, other `{placeholders}`, keys without the module's prefix, broken JSON. How to add a language: `docs/translating.md`.
+- Error messages that come from the server are English; the client shows its own texts where it knows the error code.
 
 ### 11.6 Dialogs
 
 Modules that need popups declare `requires: ["dialog@1"]` and use `DialogService`. The core contains no dialog implementation. The `dialogs` module provides one; someone else may provide their own.
+
+- The contract (types) is in `@mcrs/shared` (`dialog.ts`):
+  - `open(component, { data?, title?, size?: 'small' | 'medium' | 'large', dismissible? })` returns a `DialogRef` with `closed` (a promise of the result, `undefined` when dismissed) and `close(result?)`.
+  - `confirm({ title, message?, confirmLabel?, cancelLabel?, danger? })` resolves `true` or `false`.
+  - `close(result?)` closes the dialog on top.
+  - Texts are passed already translated.
+- The Angular tokens are in `@mcrs/core-client`: modules inject `DIALOG_SERVICE`; a component shown in a dialog injects `DIALOG_DATA` and `DIALOG_REF`. Nobody imports the `dialogs` module itself.
+- The `dialogs` module (client only, `provides: ["dialog@1"]`) is built on the Angular CDK Dialog (`@angular/cdk`):
+  - a modal with a focus trap; the focus moves to the first field or button of the content (not to the close button in the header, so a form can be typed into at once) and returns to where it was;
+  - Escape and a click on the backdrop close it, unless `dismissible: false`;
+  - a header with the title (the dialog's accessible name) and a close button.
+- Sizes on larger screens: `small` 24 rem, `medium` 36 rem, `large` 56 rem. Below 40 rem every dialog is a full-width sheet at the bottom with the phone's safe area respected, and the buttons of `confirm` are stacked and full width.
+- The module brings the CDK's overlay styles with its own styles, so removing it removes them too.
 
 ---
 
@@ -513,75 +918,144 @@ Modules that need popups declare `requires: ["dialog@1"]` and use `DialogService
 
 ### 12.1 `auth`
 
-- **Single login screen** at `/login` for waiters and admins. After login: `admin` goes to `/admin`, `waiter` to `/waiter/tables`, a user with both roles gets a choice.
+- **Single login screen** at `/login` for waiters and admins. After login: `admin` goes to `/admin`, `waiter` to `/waiter/tables`, `display` to `/display`; a user with several of these roles gets a choice.
+  - While no user exists, `/login` shows the first-run setup instead; afterwards it asks to log in.
+  - `/` sends logged-in users to their area (or to the choice) and everybody else to `/login`. An already logged-in user who opens `/login` is treated the same way.
+  - A user with `mustChangePassword` is sent to `/change-password` after login and from every area until the password is changed.
+  - The area guards of the auth module: `/admin` needs the role `admin`, `/waiter` the role `waiter`, `/display` the role `display`. Others are sent to their own area, visitors to `/login`.
+  - The top bar (`shell.topbar.right`) shows the user's display name and **Log out**, which ends the session (`POST /api/auth/logout`) and returns to `/login`.
+  - The client learns who is logged in from `GET /api/auth/me` once on startup and after login or logout; the session itself stays in the HttpOnly cookie.
+  - A session that ends while the app is open (expired, the user deactivated or logged out everywhere): the first request answered with 401 `auth.required` makes the client forget the session and go to `/login`, which says "Your session has ended. Please log in again." Other errors (403, a wrong password, a refused action) are left to the code that made the request.
 - **Users** (collection `auth_users`): `username` (unique, case-insensitive), `displayName`, `passwordHash`, `roles[]`, `active`, `tokenVersion`, `mustChangePassword`.
-- **First run:** while no user exists, `POST /api/auth/setup` creates the first admin. It stops working as soon as one user exists.
+  - Usernames are stored trimmed and in lowercase: 3 to 32 characters, `a`-`z`, digits, `.`, `_` and `-`, starting with a letter or digit. "Anna" and "anna" are the same user.
+  - Display names have 1 to 100 characters. Roles are lowercase letters, digits and `-`; a user has at least one, each once.
+- **First run:** while no user exists, `POST /api/auth/setup` (`{ username, displayName, password }`, public) creates the first admin (role `admin`) and answers 201 `{ user }`. It stops working for good as soon as one user exists: then it answers 409 `auth.setupDone`. Counting and creating happen in one transaction, so of two setups at the same moment only one succeeds. `GET /api/auth/setup-status` (public) answers `{ needed }`, and the client shows the setup screen while `needed` is true. The setup does not log the admin in.
 - **Endpoints:** `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`, `POST /api/auth/change-password`, admin-only user management under `/api/auth/users`.
-- **Passwords:** hashed with argon2id (see open decision 6), minimum length configurable (`minPasswordLength`, default 8).
-- **Session:** JWT (HS256) in the cookie `mcrs_session`.
+  - `POST /api/auth/change-password` (authenticated): `{ currentPassword, newPassword }`. A wrong current password gets 403 `auth.passwordRequired`. Clears `mustChangePassword`, raises `tokenVersion` (the user's other devices are logged out) and gives the calling device a fresh cookie; answers `{ user, mustChangePassword }`.
+  - User management (role `admin`): `GET /users` (`{ users }`), `GET /users/:id` (`{ user }`), `POST /users` (`{ username, displayName, password, roles, mustChangePassword? }`, 201; `mustChangePassword` defaults to true, the password is a temporary one), `PATCH /users/:id` (`displayName`, `roles`, `active`, `mustChangePassword`; the username cannot change), `POST /users/:id/reset-password` (`{ password, adminPassword }`: a new temporary password, `mustChangePassword` is set), `DELETE /users/:id` (`{ adminPassword }`, 204, soft delete; the username is free again). Users are shown without password hash and `tokenVersion`. An unknown id gets 404 `auth.userNotFound`.
+  - Deactivating, resetting a password and deleting raise the user's `tokenVersion`, so all of their sessions end. Activating again needs no password.
+  - The last active admin cannot be deleted, deactivated or lose the role `admin`: 409 `auth.lastAdmin`. The check and the change run in one transaction.
+- **Passwords:** hashed with argon2id from `node:crypto` (Node.js 24.7 and later), so no native package has to be built (open decision 6). Cost: 19 MiB memory, 2 passes, 1 lane (the OWASP minimum, about 25 ms). Stored in the PHC string format (`$argon2id$v=19$m=19456,t=2,p=1$<salt>$<hash>`), and checked with the parameters stored in the hash, so the cost can be raised later. Length is counted in characters: at least `minPasswordLength` (config, default 8, at least 8), at most 1024.
+- **Session:** JWT (HS256) in the cookie `mcrs_session`, made and checked with `node:crypto` (no JWT package). Only HS256 is accepted.
   - Claims: `sub`, `roles`, `tv` (tokenVersion), `iat`, `exp`.
-  - Lifetime default 12 h with sliding refresh. Increasing a user's `tokenVersion` logs them out everywhere.
-  - Signing key: 256-bit, generated on first start, stored in `dataDir/secrets/`.
-  - Cookie flags: `HttpOnly`, `SameSite=Lax`, `Secure` according to config `secureCookie`: `"auto"` (secure when the request is HTTPS), `true`, or `false`. Plain HTTP on a local network needs `false` or `auto`.
-- **CSRF:** double-submit token. The server sets a readable cookie `mcrs_csrf`; every `POST/PUT/PATCH/DELETE` must send the same value in the header `X-CSRF-Token` (Angular's `withXsrfConfiguration` does this automatically). Origin is also checked.
-- **Rate limiting** on `/api/auth/login`: per IP and per username, default 5 failed attempts per user and 20 per IP in 15 minutes, then a lockout. The error message never reveals whether the username exists; unknown users still go through a dummy hash verification so timing does not leak it.
-- **Admin hardening:** default-deny routing (section 10), role check on the server for every admin route, destructive actions (purge, user deletion) require re-entering the password.
+  - A session is valid while the token is valid and not expired, the user exists and is `active`, and `tv` equals the user's current `tokenVersion`. Increasing a user's `tokenVersion` logs them out everywhere. Role checks use the user's current roles from the database, not the ones in the token.
+  - Lifetime `sessionHours` (config, default 12) with sliding refresh: once half of the lifetime has passed, the next authenticated request gets a fresh token, so a session ends after `sessionHours` without requests.
+  - Signing key: 256-bit, generated on first start, stored as hex in `dataDir/secrets/auth-session.key` (mode 600). Deleting it logs everybody out; a damaged file stops the startup instead of being replaced.
+  - Cookie flags: `HttpOnly`, `SameSite=Lax`, `Path=/`, `Max-Age` = lifetime, `Secure` according to config `secureCookie`: `"auto"` (secure when the request is HTTPS), `true`, or `false`. Plain HTTP on a local network needs `false` or `auto`. Behind a reverse proxy that ends TLS, `auto` sees plain HTTP; use `true` there. Which value fits which setup: `docs/https.md`.
+  - `POST /api/auth/login` (`{ username, password }`, public) answers 200 `{ user, mustChangePassword }` and sets the cookie. A wrong password, an unknown user and an inactive user all get the same 401 `auth.invalidCredentials`. `POST /api/auth/logout` (public) removes the cookie (204); it does not touch `tokenVersion`. `GET /api/auth/me` (authenticated) answers `{ user, mustChangePassword }`.
+- **CSRF:** double-submit token, enforced by the core HTTP layer (section 10) for the routes of every module, public ones such as login and setup included, so it does not depend on which auth module is installed. Every API answer makes sure the client has the readable cookie `mcrs_csrf` (256 random bits, `SameSite=Lax`, `Path=/`, not `HttpOnly`, `Secure` when the request is HTTPS); every `POST/PUT/PATCH/DELETE` must send the same value in the header `X-CSRF-Token` (Angular's `withXsrfConfiguration` does this automatically), otherwise 403 `csrf.badToken`. Origin is also checked: a request whose `Origin` header is not this server (also `null`) gets 403 `csrf.badOrigin`; without `Origin` the token decides. The check runs before the body is read. The only exception is `POST /api/_core/handshake`, the first call of a client, which changes nothing.
+- **Rate limiting** on `/api/auth/login`: per IP and per username, default 5 failed attempts per user and 20 per IP in 15 minutes, then a lockout of 15 minutes (config `loginAttemptsPerUser`, `loginAttemptsPerIp`, `loginWindowMinutes`, `loginLockoutMinutes`). While locked, every login for that username or from that address is answered with 429 `auth.tooManyAttempts` (`details.retryAfterSeconds`, header `Retry-After`) without checking the password, even a correct one. Unknown usernames are counted like known ones. Logins that are still being checked count as failures, so parallel guesses cannot get past the limit. A successful login forgets the failures of its username. The counts are kept in memory (lost on a restart). The IP is the address of the connection: behind a reverse proxy all clients share one address. The error message never reveals whether the username exists; unknown users still go through a dummy hash verification so timing does not leak it.
+- **User page** `/admin/users` (role `admin`, entry on the admin home page through `area.menu.admin`; the auth module needs `dialog@1`): the users as cards with display name, username, roles and state. **New user** asks for username, display name, a temporary password (visible, `mustChangePassword` stays true) and the roles; **Edit** changes the display name and the roles. Roles are checkboxes for `waiter`, `admin` and `display`; other roles a user already has are shown and kept. **Deactivate**, **Reset password** (with a new temporary password) and **Delete** open a dialog that asks for the admin's own password (`adminPassword`); **Activate** needs none. Errors (`auth.lastAdmin`, `auth.usernameTaken`, `auth.passwordRequired` and the field rules) are shown as translated messages in the dialog, which keeps what was typed; a wrong admin password empties its field.
+- **Admin hardening:** default-deny routing (section 10), role check on the server for every admin route, destructive actions (purge, user deletion, deactivating a user, resetting a password) require re-entering the password (`adminPassword` in the body; missing or wrong: 403 `auth.passwordRequired`).
 
 ### 12.2 `settings`
 
-- Provides the cog in `shell.topbar.right` and the settings page.
+- Provides the cog in `shell.topbar.right` and the settings page at `/settings`.
 - Contract: other modules register **sections**:
 
 ```ts
-{ id, titleKey, scope: 'device' | 'global', roles: string[], component }
+{ id, titleKey, scope: 'device' | 'global', roles: string[], component, order? }
 ```
 
-- `device` settings (theme, language) are stored on the phone/browser, so every waiter has their own.
-- `global` settings (printer setup, stock rules, module config) are stored on the server through `storage`, admin only, validated against the module's `configSchema`.
+- The contract lives in `@mcrs/core-client` (`SettingsSection`, `SETTINGS_SECTIONS`), so modules do not depend on the settings module: they put `provideSettingsSection({ ... })` into their `providers`. Without an installed settings module the sections are not shown anywhere.
+- Who sees a section (`canSeeSection`): `global` sections only users with the role `admin`; if `roles` is not empty, only users with one of them. The user comes from the token `CURRENT_USER` of `@mcrs/core-client`, which the auth module provides; without it nobody counts as logged in.
+- The page lists the visible sections by `order` (default 100, then registration order) as accordions (`<details>`), all closed at first. A section's component is only created when it is opened; several can be open at once.
+
+- `device` settings (theme, language) are stored on the phone/browser, so every waiter has their own: under the key `mcrs.settings.<moduleId>` (JSON), through `DeviceSettings` of `@mcrs/core-client`. When the browser does not allow storage, reading gives `null` and saving does nothing.
+- `global` settings (printer setup, stock rules, module config) are stored on the server through `storage`, admin only, validated against the module's `configSchema`:
+  - `GET /api/settings/:moduleId` (role `admin`) answers `{ moduleId, values, source }`: what an admin saved (`source: "stored"`), or while nothing was saved the module's config block from `mcrs.config.json` with defaults (`source: "config"`).
+  - `PUT /api/settings/:moduleId` (role `admin`) with `{ values }` replaces all values of the module. They are checked against its `configSchema` (defaults filled in; unlike in the config file, unknown fields are refused): 400 `settings.invalid` with `details.problems`. Stored in the collection `settings_values` (one record per module).
+  - An unknown module gets 404 `settings.unknownModule`, a module without `configSchema` 404 `settings.notConfigurable`.
+  - The settings module provides `settings@1`: `get(moduleId)` gives other server modules the same values (null for a module without `configSchema`). `ctx.config` stays the config block from the file; a module that lets admins change its settings while it runs reads them through `settings@1`.
+  - In the client, `GlobalSettings` of `@mcrs/core-client` reads and saves them.
 - Built-in admin section **Modules**: read-only list of installed modules (id, version, parts, provides, requires), `fingerprint` and `clientFingerprint` with a copy button. Modules cannot be switched here (section 1, principle 5).
-- Sections are expandable (accordion).
+  - Data from `GET /api/settings/_modules` (role `admin`): `{ fingerprint, clientFingerprint, modules: [{ id, name, version, parts, provides, requires, optional }] }`, the full fingerprints computed like the handshake's (section 9). `config` blocks are never included, as they may hold secrets. Module ids cannot start with `_`, so the path never collides with `/:moduleId`.
+  - A `global` section (role `admin`, `order` 1000, so it comes last). The fingerprints show 12 characters; **Copy** copies all 64. On plain HTTP, where browsers have no clipboard API, it copies through a hidden text field.
+  - A table on larger screens; on a phone every module becomes a small card with labelled lines.
 
 ### 12.3 `storage-sqlite`
 
-- Implements `storage@1` with SQLite (`better-sqlite3` or Node's built-in `node:sqlite`).
-- One file in `dataDir`, WAL mode, foreign keys not used across modules.
-- Table names equal collection names. Soft delete through `deletedAt`, `unique` constraints applied as partial indexes (`WHERE deletedAt IS NULL`).
+- Implements `storage@1` with SQLite, using the `node:sqlite` module that is built into Node.js (22 and
+  later), so nothing has to be installed. Node still marks it as experimental and prints a warning at startup.
+- One file in the data directory (`config.file`, default `mcrs.db`; a plain file name, or `:memory:`), in WAL mode.
+- One table per collection, named like the collection. Booleans are stored as 0 and 1, `json` fields as text.
+  The table `_mcrs_collections` remembers the version and shape of every collection.
+- Soft delete through `deletedAt`. Unique groups are checked by the module and also protected by partial
+  unique indexes (`WHERE "deletedAt" IS NULL`).
+- `migrate()` creates missing tables and upgrades older collections (7.1): it checks every collection first
+  and refuses, changing nothing, when a step `migrations[N]` is missing, the database is newer than the code,
+  the definition changed without a new version, a field changes its type or a dropped field comes back.
+  Each upgrade (new columns, the steps, the new indexes) runs in one transaction. Dropped fields keep their data.
+- Several processes may share the file: every change outside a transaction takes the write lock first.
 - Must pass the **storage conformance suite** (section 17).
 
 ---
 
 ## 13. Optional modules
 
-| Module | Parts | Provides | Requires (optional) | Notes |
-|---|---|---|---|---|
-| `catalog` | both | `catalog@1` | `storage`, `auth`, `dialog` (`live`) | Admin lists, waiter navigation |
-| `tables` | both | `tables@1` | `storage`, `auth`, `dialog` (`live`) | Admin defines table labels |
-| `orders` | both | `orders@1` | `storage`, `auth`, `catalog`, `tables` (`live`) | Bills, sending, paying |
-| `stock` | both | `stock@1` | `storage`, `catalog`, `orders` (`live`) | Quantities and sold-out |
-| `reorder` | client (+ server endpoint) | – | `catalog` | Up/down buttons, desktop drag and drop |
-| `dialogs` | client | `dialog@1` | – | Dialog implementation |
-| `back-button` | client | – | – | Visible back button |
-| `theme` | client | – | `settings` | Light/dark/system |
-| `i18n` | client | – | `settings` | Transloco, language picker |
-| `output` | both | – | `orders`, `settings` (`output.target`) | Routes jobs to printers/displays |
-| `reports` | both | – | `orders`, `catalog`, `settings` | Daily summaries |
-| `cancellations` | both | – | `orders`, `auth` | Audit log, cancelling sent lines |
-| `import-export` | both | – | `storage`, `settings` | JSON container (section 15) |
-| `pwa` | client | – | – | Service worker, offline queue |
+| Module            | Parts  | Provides        | Requires (optional)                                               | Notes                                 |
+| ----------------- | ------ | --------------- | ----------------------------------------------------------------- | ------------------------------------- |
+| `catalog`         | both   | `catalog@1`     | `storage`, `auth`, `dialog` (`live`)                              | Admin lists, waiter navigation        |
+| `tables`          | both   | `tables@1`      | `storage`, `auth`, `dialog` (`live`)                              | Admin defines table labels            |
+| `orders`          | both   | `orders@1`      | `storage`, `auth`, `catalog`, `tables`, `dialog` (`live`)         | Bills, sending, paying                |
+| `stock`           | both   | `stock@1`       | `storage`, `catalog`, `orders` (`live`)                           | Quantities and sold-out               |
+| `reorder`         | client | –               | –                                                                 | Move buttons, desktop drag and drop   |
+| `dialogs`         | client | `dialog@1`      | –                                                                 | Dialog implementation                 |
+| `back-button`     | client | –               | –                                                                 | Visible back button                   |
+| `theme`           | client | –               | `settings`                                                        | Light/dark/system                     |
+| `i18n`            | client | –               | `settings`                                                        | Other languages, language picker      |
+| `output`          | both   | –               | `auth`, `settings`, `tables`, `catalog` (`output.target`, `live`) | Routes jobs to printers/displays      |
+| `kitchen-display` | both   | `output.target` | `storage`, `auth` (`live`)                                        | Kitchen screen for the role `display` |
+| `escpos-printer`  | both   | `output.target` | `auth`, `settings`                                                | ESC/POS network printer               |
+| `reports`         | both   | –               | `orders`, `catalog`, `auth`                                       | Revenue reports, CSV/JSON export      |
+| `cancellations`   | both   | –               | `orders`, `auth`                                                  | Audit log, cancelling sent lines      |
+| `import-export`   | both   | –               | `storage`, `auth` (`export.section`, `live`)                      | JSON container (section 15)           |
+| `pwa`             | client | –               | –                                                                 | Service worker, offline queue         |
 
 ### 13.1 `catalog`
 
+- **Data:** collections `catalog_categories` (`name`, `parentId`, `active`, `sortOrder`) and `catalog_items` (`categoryId`, `name`, `priceCents`, `active`, `sortOrder`). A category with `parentId` null is a top-level category; one whose parent is top-level is a sub-category. A third level is refused (`catalog.tooDeep`), and items only belong to sub-categories (`catalog.notASubCategory`). Names have 1 to 100 characters; prices are whole cents from 0 to 10,000,000. A new entry goes to the end of its list.
+- **API** under `/api/catalog` (reading: logged in; writing: role `admin`):
+  - `GET /categories` (top level) or `GET /categories?parentId=<id>` (sub-categories) → `{ categories }`, `GET /categories/:id` → `{ category }`, `GET /categories/:id/items` → `{ items }`, `GET /items/:id` → `{ item }`. Lists are in `sortOrder` and include deactivated entries.
+  - `GET /categories/:id/orderables` → `{ orderables }`: the items of a sub-category as `Orderable` (with `available` and `unavailableReason`) through `listOrderables`, so the filter `catalog.items.list` applies and gets the request. 404 `catalog.categoryNotFound` for an unknown category. The waiter screens use it.
+  - `POST /categories` (`{ name, parentId? }`), `PATCH /categories/:id` (`name`, `active`, `ifRev`), `GET /categories/:id/contents` (admin: `{ subCategories, items }`), `DELETE /categories/:id` (soft delete; a category that still has sub-categories or items gets 409 `catalog.notEmpty` with its contents, unless `?withContents=true`: then the category, its sub-categories and all their items are soft-deleted in one transaction, and `catalog.item.removed` is emitted for each item).
+  - `POST /items` (`{ categoryId, name, priceCents }`), `PATCH /items/:id` (`name`, `priceCents`, `active`, `categoryId`: moving it puts it at the end of the new list; `ifRev`), `DELETE /items/:id` (soft delete).
+  - Categories and items carry `rev`. A `PATCH` with `ifRev` that no longer matches (somebody else changed the entry meanwhile) changes nothing and gets 409 `catalog.conflict` with `details.expected` and `details.actual`.
+  - `POST /reorder` with `{ parentId, orderedIds }` (as `catalog@1.reorder`), 400 `catalog.invalidOrder` otherwise.
+  - Not found: 404 `catalog.categoryNotFound` / `catalog.itemNotFound`.
+- **Events** `catalog.item.created` / `updated` / `removed` with `{ itemId }`.
 - **Admin screens** (nested): level 1 categories, level 2 sub-categories, level 3 items. Each list ends with a **"+" tile**; tapping it opens a dialog.
+  - Addresses: `/admin/catalog` (categories), `/admin/catalog/:categoryId` (its sub-categories), `/admin/catalog/:categoryId/:subCategoryId` (the items). The admin home page links to `/admin/catalog` (slot `area.menu.admin`).
+  - Entries are big tiles (two columns on a phone, more on larger screens): tapping a category or sub-category opens the next level; items show their price. The "+" tile is always the last tile. Above the title, links lead back up (Catalog › Drinks).
+  - The "+" tile opens a dialog (`dialog@1`, so the catalog `requires` it): a name for categories and sub-categories, name and price for items. A new entry is added at the end of the list.
+  - Prices are typed with up to two decimals, with a point or a comma (`3,5` is 3.50), and shown with two decimals.
 - **Item form:** name (required), price (required, two decimals, stored as integer cents). Other modules add fields through the slot `catalog.item.form.field` (for example stock's optional remaining quantity).
+  - The same form creates an item (the "+" tile) and edits one (tapping an item's tile); editing sends only what changed. It saves the item itself and closes with the saved item.
+  - Messages are translation keys, shown at their field (`catalog.nameRequired`, `catalog.nameInvalid`, `catalog.priceInvalid`); the server's `catalog.invalidName` / `catalog.invalidPrice` are shown the same way.
+  - Fields of other modules inject `FORM_FIELD_HOST` (`FormFieldHost` of `@mcrs/core-client`): `record()` is the item (null while it is new), `onValidate(check)` can stop the save with a translation key, and `onSave(save)` is called with the saved item, so a module can store its own data under the item's id. The catalog never saves other modules' data.
 - **Every entry** has Edit and Delete (soft delete), a drag/up/down area through `list.row.controls`, and items and categories can be **deactivated**.
+  - Edit opens the item form for items and the name dialog (filled in) for categories. Delete asks first through `dialog@1` (`confirm`, as a warning); for a category the question names its contents ("It contains 2 sub-categories and 7 items. They are deleted with it."), and confirming deletes them with it.
+  - Every change is sent with `ifRev`. On `catalog.conflict` (or an entry that is gone) the page reloads its list and says that somebody else changed it meanwhile; the item form says so and stays open.
 - **Deactivated or unavailable** entries are greyed out and show `(No longer available)` (key `catalog.item.unavailable`).
-- The order set by the admin is the order shown to waiters (`sortOrder`).
+  - Every entry in the admin screens has an **Available** switch (`role="switch"`), which sends `PATCH … { active }` for the item or category.
+  - An entry is unavailable when it or a category above it is switched off; then it is greyed out (name struck through) with `(No longer available)`, and a list inside a switched-off category says so above its tiles (`catalog.inheritedOff`). The entry's own switch still shows its own state.
+  - The same rule is in the contract: `Orderable.available` is false with `unavailableReason: 'inactive'` (7.3). **Unavailable items cannot be ordered:** the waiter screens show them greyed out and do not add them, and the orders module refuses a line whose `getOrderable(itemId).available` is false when it is sent.
+- The order set by the admin is the order shown to waiters (`sortOrder`): the admin lists and `catalog@1` (`listOrderables`) use the same order. Entries with the same `sortOrder` (for example after an import) are ordered by creation time, then id, so the order is always stable.
 - **Waiter screens:** tap a category, then a sub-category, then tap an item once to add one to the draft.
+  - Addresses (11.3): `/waiter/t/:tableId` (the categories, title "Menu"), `…/c/:categoryId` (its sub-categories), `…/c/:categoryId/s/:subId` (the items with prices). Each level is its own history entry, so the browser's back button goes one level up, a refresh keeps the place and a link can be shared. A path above the title links back to the levels above.
+  - Everything is in the admin's order. Switched-off categories and sub-categories are greyed out with `(No longer available)` and cannot be opened; inside a switched-off category the page says so. Unavailable items are greyed out and disabled, with `(No longer available)` or `Sold out` (`unavailableReason: 'sold-out'`).
+  - Loading errors offer "Try again".
 
 ### 13.2 `tables`
 
 - Collection `tables_tables`: `label` (free text such as `B1` or `7`, unique among non-deleted), `active`, `sortOrder`.
-- Admin list with "+" tile. The waiter picks a table at `/waiter/tables`.
+  - Labels have 1 to 20 characters and are unique in any case: the collection also stores `labelKey` (the label in lowercase) with the unique group, so "b1" and "B1" are the same table. A deleted table frees its label.
+- API under `/api/tables` (reading: logged in; writing: role `admin`): `GET /api/tables` (`{ tables }`, in `sortOrder`, switched-off ones included), `GET /api/tables/:id`, `POST /api/tables` (`{ label }`, 201; added at the end), `PATCH /api/tables/:id` (`label`, `active`, `ifRev`), `DELETE /api/tables/:id` (soft delete), `POST /api/tables/reorder` (`{ orderedIds }`, every table exactly once). Errors: 409 `tables.labelTaken`, 409 `tables.conflict` (stale `ifRev`), 400 `tables.invalidLabel` / `tables.invalidOrder`, 404 `tables.notFound`.
+- Event `tables.table.changed` (`{ tableId }`) after every change.
+- `tables@1` (types in `@mcrs/shared`, `tables.ts`): `listTables()` (all tables in their order, with `active`) and `getTable(id, tx?)`.
+- Tables are listed in `sortOrder`, then creation time, then id, in the admin list and in `listTables()`; each admin row has the `list.row.controls` slot (11.2).
+- Admin list with "+" tile at `/admin/tables` (entry on the admin home page): big labels as tiles, each with the Available switch, Rename and Delete (after a confirmation); a switched-off table is greyed out with `(No longer available)`.
+- The waiter picks a table at `/waiter/tables`. That page belongs to the orders module (13.3); it lists the tables through `tables@1` and offers only active ones.
 
 ### 13.3 `orders`
 
@@ -591,29 +1065,59 @@ Model:
 - **Order** (`orders_orders`): one "round" sent to the kitchen/bar, belongs to a bill. Its `id` is created **by the client**.
 - **Line** (`orders_lines`): `itemId`, snapshot `name` and `priceCents`, `qty`, optional `note`.
 
+Table selection:
+
+- `GET /api/orders/tables` (roles `waiter` and `admin`) → `{ tables }`: the active tables from `tables@1`, in their order, each as `{ id, label, openBillId }` (`openBillId` null without an open bill; type `WaiterTable` in `@mcrs/shared`).
+- `/waiter/tables` shows them as big tiles (two columns on a phone). A table with an open bill is highlighted (accent border, "Open bill" badge). Tapping a table opens its category list at `/waiter/t/:tableId` (13.1). Without tables it says so; when loading fails it offers to try again.
+- The orders module adds the entry "Tables" to the waiter home page (`area.menu.waiter`).
+
 Flow:
 
 1. The waiter picks a table. The **draft** (lines not yet sent) lives on the client and survives a page refresh.
 2. Tapping an item adds one to the draft. The bill bar at the bottom of the screen is always reachable.
+   - The draft is a signal-based service of the orders module (`DraftService`): lines per table (`itemId`, `name`, `priceCents`, `qty`, `note`?), in the order they were first added; the same item again raises its `qty`. Every change is mirrored to local storage (`mcrs.orders.drafts`) and restored on load; damaged entries are dropped. Other tabs of the browser follow through the `storage` event. Nothing goes to the server before sending.
+   - Other modules reach it through the core-client contract `ORDER_DRAFT` (`add(tableId, { id, name, priceCents })`, `quantity(tableId, itemId)`). The catalog's item tiles inject it optionally: without the orders module the items are listed but cannot be tapped.
+   - A tap gives quick feedback: the tile pulses (an outline instead with reduced motion) and shows how many of the item are in the draft.
 3. In the bill view, `+` and `-` change draft lines. At 0 the line is removed. Each line can have a note.
+   - **Notes** ("no onions"): every draft line has an optional `note`, edited in a dialog (`dialog@1`) from the line's "Add a note" button. Notes are trimmed, at most 200 characters; an empty note removes it. A line is its item **and** its note: lines with different notes are kept apart, and a line that gets the same note as another one is joined with it. With more than one piece the dialog offers "Only for one of them", which splits one piece off. A tap in the menu always adds to the line without a note. The note is sent with the line and stored on it (`orders_lines.note`); the bill view shows it under sent lines.
+   - **Bill bar** (slot `shell.bottom`, which the shell keeps at the bottom of the screen above the safe-area inset): on every waiter page below a table except the bill itself. It shows the number of new (unsent) pieces and the total of the bill (sent plus new) and opens `/waiter/t/:tableId/bill`.
+   - **Bill view** (`/waiter/t/:tableId/bill`): the table's label, the new lines with unit price, `-` quantity `+` and line sum, then the sent lines (read-only, with their notes) and the total. The same item sent in several orders with the same price and note is shown as one line with the quantities added up (`mergeLines()` from `@mcrs/shared`, at the place it was first sent); the server keeps one line per order, for kitchen tickets and cancellations. "Back to the menu" goes back in the history (to the sub-category the waiter came from), or to `/waiter/t/:tableId` when the bill was opened directly.
+   - `GET /api/orders/bills/:tableId` (roles `waiter` and `admin`) → `TableBill`: `{ table: { id, label }, bill: { id, status, lines } | null }` with the open bill's sent lines (`BillLine`: `id`, `orderId`, `itemId`, `name`, `priceCents`, `qty`, `note`) in the order they were sent. 404 `orders.tableNotFound`. The collections `orders_orders` (`billId`, `sentBy`) and `orders_lines` (`orderId`, `billId`, `itemId`, `name`, `priceCents`, `qty`, `note`, `position`: the place of the line in its bill, which keeps the lines of one order in their order) are defined; sending (step 4) fills them.
 4. **Send:** `POST /api/orders/bills/:tableId/orders` with `{ id, lines }`.
    - Runs in one transaction: guards `orders.order.sending` (stock reserves quantities), insert, commit, then event `orders.order.sent`.
    - If any guard rejects, nothing is saved and the client gets the reason (for example `stock.soldOut` with the item id).
+   - Body (`SendOrderRequest`): `id` (chosen by the client, a UUIDv7 from `createId()`), `lines`: 1 to 200 of `{ itemId, qty, note? }` with `qty` a whole number from 1 to 999 and `note` trimmed to at most 200 characters. Roles `waiter` and `admin`; the order stores who sent it (`sentBy`). Name and price come from `catalog@1` (`getOrderable`, inside the transaction), never from the client.
+   - Order of the checks, all inside the transaction: the table exists (404 `orders.tableNotFound`) and is active (409 `orders.tableInactive`); every item exists and is available (409 `orders.itemUnavailable` with `{ itemId, reason }`, `reason` `unknown`, `inactive`, `sold-out`, …); the guards (payload `{ orderId, tableId, lines }`; a `Reject` becomes 409 with its code). Then the open bill is reused or opened, the order and its lines are inserted (lines get the next `position`s of the bill) and the outbox announces `orders.order.sent` (`SentOrder`: `{ id, billId, tableId, lines }` with the stored lines) after the commit. A bad body is 400 `orders.invalidOrder`; an order id that exists already is handled by step 5.
+   - Answer: 201 `{ order: SentOrder }`. The client clears the table's draft only after this answer; on an error the draft stays and the bill view names the reason (the item for `stock.soldOut` and `orders.itemUnavailable`).
 5. **Idempotent:** if the same order `id` arrives again with identical content the server returns the existing order; with different content it returns `409`. A dropped connection can be retried safely.
+   - The server looks the id up first, inside the transaction. Identical means the same table and the same lines in the same order (`itemId`, `qty`, `note` after trimming). Then it answers **200** `{ order }` with the stored order: no checks, no guards, no event, nothing stored twice; this holds even when an item was switched off or sold out since. Other content gets 409 `orders.orderConflict` (`{ orderId }`). When two requests with the same id arrive at the same moment, the second one's insert fails with `duplicate-id` and is answered the same way. A new order is answered with **201**.
+   - The client keeps the order on its way as **pending** (local storage `mcrs.orders.pending`, per table: `{ id, lines }`) from before the request leaves until the server answers. A confirmation (200 or 201) takes exactly the sent quantities off the draft, so lines added meanwhile stay. A refusal (4xx except 408 and 429) means nothing was stored: the pending order is dropped and the draft stays. No answer, a timeout or a 5xx keep it: the bill view says the server did not answer and the button becomes "Send again", which sends the pending order unchanged, with the same id, also after a page refresh.
 6. **Pay:** `POST /api/orders/bills/:id/pay` closes the bill (guard `orders.bill.paying`, event `orders.bill.paid`). A paid bill is read-only.
+   - `:id` is the bill's id. Roles `waiter` and `admin`. One transaction: the bill exists (404 `orders.billNotFound`) and is open (409 `orders.billPaid`); the guards `orders.bill.paying` (`{ billId, tableId, totalCents }`) may refuse (a `Reject` becomes 409, the bill stays open); then `status: 'paid'`, `paidAt` and `paidBy` are stored (`orders_bills` schema version 2) and, after the commit, `orders.bill.paid` is announced. Answer 200 `{ bill: PaidBill }` (`{ id, tableId, totalCents, paidAt, paidBy, lines }`, also the event payload; `lines` are the sent lines in their order, for receipts).
+   - Read-only: nothing changes a paid bill. Sending looks only for an open bill of the table, so the next order opens a fresh one; the table selection and the bill view show the table as free.
+   - Client: "Pay" in `bill.footer.actions`, shown when the table has an open bill and disabled while an order is unconfirmed. It asks for a confirmation ("Pay table B1?", "Total 8.00."); new pieces that were not sent are named there (a warning) and discarded after paying. Then it returns to `/waiter/tables`. A bill that was paid meanwhile is reported and the view reloads.
 7. Sent lines are read-only. Without the `cancellations` module they cannot be changed afterwards.
 
 ### 13.4 `stock`
 
 - Collection `stock_levels`: `itemId`, `quantity` (`null` = unlimited, which is also the default when the field is left blank).
+  - One record per item, whose **id is the item's id** (`itemId` is stored too, unique), so the guard can count it down with `adjust(itemId, 'quantity', …)`. An item without a record is unlimited as well.
+  - API under `/api/stock` (reading: logged in; writing: role `admin`): `GET /levels` (`{ levels }`: the items with a limited quantity), `GET /levels/:itemId` (`{ level }`, `quantity: null` when unlimited), `PUT /levels/:itemId` with `{ quantity }`: a whole number from 0 to 1,000,000, or `null` or `""` for unlimited (a blank form field). Errors: 400 `stock.invalidQuantity`, 404 `stock.itemNotFound` (checked through `catalog@1`). Every change emits `stock.changed` (`{ itemId, quantity }`).
+  - `stock@1` (types in `@mcrs/shared`, `stock.ts`): `getLevel(itemId, tx?)` → `{ itemId, quantity }` and `listLevels()` (the limited ones).
 - Guard on `orders.order.sending`: for every limited line `adjust(itemId, 'quantity', -qty, { min: 0 })` inside the transaction. Any failure rejects the whole order.
+  - Lines of the same item (for example with different notes) are added up first; unlimited items are not touched. Too few left: `Reject('stock.soldOut', { itemId, remaining })` (409 for the client); the order's transaction rolls back what was taken for its other lines, so it is all or nothing. A repeated order id (13.3, step 5) runs no guards and reserves nothing again.
+  - `stock.changed` for the reserved items is emitted from a listener on `orders.order.sent`, which only comes after the commit; a refused order announces nothing. The bill view says "Only N × Item left" when `remaining` is above 0, otherwise that the item is sold out.
 - Filter on `catalog.items.list`: `quantity === 0` becomes `available: false, unavailableReason: 'sold-out'`.
-- Listens to `orders.order.cancelled` and restocks (config `restockOnCancel`, default `true`).
+  - Filters run synchronously (section 8), so the stock module keeps the limited levels in memory: loaded in `start()`, updated after every committed change (setting a level, an order that was sent). The guard never relies on this copy; it counts down in the storage inside the transaction, so a level that changed a moment ago can at worst show an item as available that the guard then refuses.
+  - An item that is unavailable for another reason keeps that reason. Only the waiter list (`listOrderables`) is filtered; the admin lists and `/api/stock/levels` show the real numbers.
+  - The waiter screens show such an item greyed out with **"Sold out"** instead of `(No longer available)`, so waiters can tell an empty stock from a switched-off item.
+- **Quantity field** in the catalog's item form (slot `catalog.item.form.field`, 11.2): the catalog knows nothing about stock; the field is there only when the stock module is installed. It shows the item's level (empty = unlimited), stops the save for anything but a whole number from 0 to 1,000,000 or empty (`stock.quantityInvalid`), and after the form saved the item it saves the level with `PUT /api/stock/levels/:itemId`, only when it changed. A new item left empty stays unlimited without a request.
+- Listens to `orders.order.cancelled` and restocks (setting `restockOnCancel`, default `true`): after the cancellation's commit, the cancelled pieces of every item with a limited quantity go back (one transaction per item), followed by `stock.changed`; unlimited items are left alone. The value comes from `settings@1` (optional; admins switch it in the section "Stock" on the settings page) and otherwise from the module's config block. `false` suits kitchens where cancelled food is usually already prepared.
 - Emits `stock.changed`; `live` pushes it so other phones update at once.
 
 ### 13.5 `output`
 
-- Listens to `orders.order.sent` and `orders.bill.paid`, creates jobs (`order-ticket`, `receipt`).
+- Listens to `orders.order.sent` and `orders.bill.paid`, creates jobs (`order-ticket`, `receipt`). Types in `packages/shared/src/output.ts`.
 - Targets implement the multi-provider capability `output.target@1`:
 
 ```ts
@@ -623,24 +1127,52 @@ export interface OutputTarget {
   accepts: Array<'order-ticket' | 'receipt'>;
   send(job: OutputJob): Promise<void>;
 }
+export interface OutputJob {
+  id: string;
+  type: 'order-ticket' | 'receipt';
+  createdAt: string;
+  table: { id: string; label: string };
+  billId: string;
+  orderId?: string; // order-ticket
+  lines: Array<{ itemId; name; qty; priceCents; note; path: string[] }>; // path: category names
+  totalCents?: number; // receipt
+  paidAt?: string; // receipt
+}
 ```
 
-- Routing rules (global setting): for example "category Drinks → bar printer", "everything → kitchen display".
+- **Routing rules** (global setting `rules` of `output`, edited on `/admin/output`): `{ target, job, category? }`. Without any rule, every target gets every job it accepts. With rules, a target gets only what its rules for that job type send: without `category` every line, with `category` the lines whose category or sub-category has that name (any case). A receipt always goes whole. A target without lines gets nothing. Example: `{ target: 'bar', job: 'order-ticket', category: 'Drinks' }`.
+- **Delivery** runs after the commit and never holds up an order: every target gets its job at the same time; a rejection is logged and kept. `GET /api/output/targets` and `GET /api/output/deliveries` (the last 100, newest first, with `status` and `error`) are for admins; with `live@1` admins get `output.changed` after each delivery. The admin page shows targets, rules and deliveries.
 - Drivers (ESC/POS printer, kitchen display page with its own `display` role) are separate modules.
+- **`kitchen-display`** (13.5a): an output target (`id: 'kitchen-display'`, `kind: 'display'`, order tickets only) that stores the tickets it gets (collection `kitchen-display_tickets`) and shows them at `/display`, the home of the area for the role `display`. Large tiles, oldest first: table, items with quantities, notes, minutes since sending (red from 15 minutes). "Done" removes a ticket (`POST /api/kitchen-display/tickets/:id/done`); `GET /api/kitchen-display/tickets` lists the open ones (roles `display` and `admin`). Changes are pushed as `kitchen-display.changed` to `display` and `admin`. What it shows is decided by the routing rules of `output`, for example only "Food".
+- **`escpos-printer`** (13.5b): the reference driver for ESC/POS network printers, an output target (`id: 'printer'`, `kind: 'printer'`, order tickets and receipts). Global settings: `host` (IP or host name; empty = not set up), `port` (default 9100, the raw port), `paperWidth` (58 or 80 mm, 32 or 48 characters per line) and `language` (`en` or `de`, for the printed words). Order tickets print the table and the items in large type with notes; receipts the items with prices and the total, the same item from several orders on one line (`mergeLines()`). Code page WPC1252 (umlauts, €), partial cut at the end. A failure (no address, not reachable, no answer within 5 s) rejects the job with a readable reason, so `output` logs it and shows it to the admins; orders are never held up. `POST /api/escpos-printer/test` (admin) prints a test page; its section on the settings page has a **Test print** button. One module is one target: a second printer needs a second driver module.
 
 ### 13.6 `reports`
 
-Uses only the `orders@1` contract (`listPaidBills`). Revenue per item, category, waiter, table and day; JSON and CSV export. Admin menu entry. Removing it affects nothing else.
+Uses only the `orders@1` contract (`listPaidBills`) for the bills; it never reads the orders collections. Categories (the top level of an item's path) come from `catalog@1`, waiter names from `AuthProvider.findUser` (optional in `auth@1`; it also finds deactivated and deleted users).
+
+- `GET /api/reports/summary?from&to&tz` (admins) → `{ report: Report }` (`packages/shared/src/reports.ts`): bills, pieces and revenue in total, and rows (`key`, `name`, `pieces`, `bills`, `revenueCents`) per **day** (by when the bill was paid, counted in the time zone `tz`, oldest first), **item**, **category**, **waiter** (who sent the line) and **table** (highest revenue first). `name` is null for what is no longer known (removed table, item no longer in the catalog, unknown user). `from`/`to` are ISO 8601 (to exclusive), at most 366 days; otherwise 400 `reports.invalidRange`.
+- `GET /api/reports/export?…&format=csv|json` → the same report as a file `mcrs-report-<first day>.csv|json`. CSV: RFC 4180 with comma, UTF-8 with BOM, columns `group,key,name,pieces,bills,revenue`, a `total` row first, amounts with a decimal point; texts that start like a formula get a leading `'`.
+- `/admin/reports` (menu entry): from and to (local days, quick choices Today, Yesterday, This month), totals, one grouping at a time, export links.
+- Removing the module affects nothing else.
 
 ### 13.7 `cancellations`
 
-Adds a cancel action to sent lines through `bill.line.actions`, with a reason. Runs guard `orders.order.cancelling`, writes an audit record (`cancellations_log`: line, qty, reason, user, time), emits `orders.order.cancelled`. Removing it makes sent lines read-only.
+Adds a **Cancel** action to the sent lines of an open bill (slot `bill.line.actions`) for waiters and admins. A dialog asks how many pieces (for a row of several pieces) and why (free text up to 200 characters, or a quick reason: wrong item, wrong table, guest changed their mind, complaint).
+
+- The bill view gives each sent row a `BillLineContext` (`BILL_LINE`, `billLineInjector` in `@mcrs/core-client`): `lineIds` (all stored lines behind a merged row, see 13.3), `itemId`, `name`, `qty`, `priceCents`, `note`.
+- `POST /api/cancellations` `{ lineIds, qty, reason }` (roles `waiter`, `admin`) → `{ cancelled: OrderCancelled }`. The bill is changed by `orders` (`orders@1` `cancelLines`, 7.3), in one transaction: all lines exist (404 `orders.lineNotFound`) and are on one open bill (409 `orders.billPaid`), they have enough pieces (409 `orders.cancelTooMany`), the request is valid (400 `orders.cancelInvalid`), and the guards `orders.order.cancelling` (`{ billId, tableId, lineIds, qty, reason, userId }`) agree (a `Reject` becomes 409). The pieces are taken from the newest line first; a line at 0 is removed. The audit record is written in the same transaction; after the commit `orders.order.cancelled` (`OrderCancelled`: `billId`, `tableId`, `reason`, `userId`, `cancelledAt`, `lines` with `qty` cancelled and `left`) is announced.
+- Audit log `cancellations_log`: one record per line that lost pieces: bill, table, line, order, item, name, price, qty, reason, user id, user name at the time, time. Never changed. `GET /api/cancellations/log?billId=` (admin): newest first, at most 200. The admin page `/admin/cancellations` lists it.
+- Cancelled pieces leave the bill, its total and the reports. Removing the module makes sent lines read-only again: `orders` has no cancel route of its own.
 
 ### 13.8 `pwa`
 
 - Client-only. Service worker for app files, plus an **offline queue** that retries idempotent `POST`s (order sending) when the connection returns.
-- Requires HTTPS or `localhost`; on plain HTTP it reports "not available" in its settings section.
-- **Kill switch:** when the handshake shows that no `pwa` module is installed, the core unregisters any service worker left on the phone by an earlier build. So removing the module really does give a plain, cache-free app on the next load.
+- **Installable** (0.70): the module adds `<link rel="manifest" href="/pwa/manifest.webmanifest">`, an apple-touch icon and the theme colour at start; manifest and icons (192, 512, maskable 512) are its public files (`modules/pwa/public/`, served at `/pwa/`). Where the browser offers it (`beforeinstallprompt`), its settings section shows **Install as app**.
+- **App files** (0.70): the Angular service worker (`@angular/service-worker`). `apps/client/ngsw-config.json` (production builds only) prefetches the app (index, scripts, styles) and keeps language files, icons and `/pwa/` on first use; `/api` is never cached and never a navigation. The module registers `ngsw-worker.js` only in a production build on HTTPS or `localhost`, once the app is stable (at the latest after 30 s). Builds always contain `ngsw-worker.js` and `ngsw.json`; without the module nothing registers them and the page has no manifest.
+- **Offline queue** (0.71): the contract `REQUEST_QUEUE` in `@mcrs/core-client` (`requests`, `enqueue({ id, url, body, label })`, `results`); `pwa` provides it. Requests are kept in IndexedDB (`mcrs-pwa`, store `queue`) and sent again, oldest first, with the same body, on `online`, when the app becomes visible, and on a timer (5 s doubling up to 1 min); the first one without an answer stops the round. A 2xx or a refusal (4xx except 401, 408, 429) leaves the queue and goes to `results`; no answer, 5xx, 401, 408 or 429 keeps it (attempts counted). The top bar (`shell.topbar.right`) shows "⟳ n" while requests wait (its label says what waits); a tap sends now. The queue works without the service worker, also on plain HTTP.
+- Orders use it (13.3): an order without an answer is handed to the queue (its id makes resending safe). The bill says it will go out by itself. When the queue's answer arrives, also after the app was closed: accepted takes the lines off the draft and reloads the bill; refused keeps the lines, drops the pending order and shows why on the bill (for example "Cola is sold out"). An answer for another id than the table's pending order is ignored. Without `pwa` the waiter taps "Send again" as before.
+- Requires HTTPS or `localhost`; on plain HTTP it reports "not available" in its settings section ("App", device scope, everyone). The section says "Ready" only when a worker is active for the page ("Getting ready" until then), "Not active in this build" for development builds, and offers **Check for updates** and, when a new version is ready, **reload**.
+- **Kill switch** (0.72): the handshake answer has `serviceWorker` (true when the server has the module `pwa`). When it is `false`, the core (`ServiceWorkerCleanup` in `@mcrs/core-client`) unregisters every service worker of the origin and deletes the Angular service worker's caches (`ngsw:…`); a page that a worker still controlled is loaded once more (flag `mcrs.swCleanupReloaded` in session storage, so never in a loop). Only after a successful handshake: offline, or with an older server that sends no flag, nothing is removed. IndexedDB (the offline queue) is left alone. So removing the module really does give a plain, cache-free app on the next load.
 
 ### 13.9 `import-export`: see section 15.
 
@@ -669,64 +1201,68 @@ Container format:
   "created": "2026-10-06T12:00:00Z",
   "fingerprint": "c01d8e5a3b92",
   "modules": {
-    "catalog": { "version": "1.0.0", "schema": 2, "checksum": "sha256:…", "data": { } },
-    "stock":   { "version": "1.0.0", "schema": 1, "checksum": "sha256:…", "data": { } }
+    "catalog": { "version": "1.0.0", "schema": 2, "checksum": "sha256:…", "data": {} },
+    "stock": { "version": "1.0.0", "schema": 1, "checksum": "sha256:…", "data": {} }
   }
 }
 ```
 
-- Each module with `exportable: true` implements `exportData()`, `importData(data, schema, mode)` and `migrate(data, fromSchema)`.
-- `checksum` is SHA-256 over the canonical JSON (sorted keys) of `data`. It detects accidental damage, not deliberate edits. An HMAC signature can be added later as an optional feature.
+- `fingerprint` is the first 12 characters of the installation's fingerprint (section 9). `schema` is the module's `schemaVersion` (1 without one).
+- Each module with `exportable: true` provides the multi capability `export.section@1` (`packages/shared/src/export.ts`): `moduleId`, `exportData()`, `importData(data, mode, tx)` and `migrate(data, fromSchema)`. The import calls `migrate` first when the file's `schema` is older, then `importData` inside the import's transaction. A section of a module that is not `exportable`, or an `exportable` module without a section, is left out of the file and logged.
+- Modules that keep their data in collections use `collectionSection()` from `@mcrs/core-server`: the section is `{ <collection>: [records] }` with the active records (the id and the declared fields; `createdAt`, `updatedAt` and `rev` start fresh on import). `replace` deletes every record of the collections first; `merge` inserts new ids and overwrites known ones. Exportable today: `auth` (users, with their password hashes), `settings`, `catalog`, `tables` and `stock`. A section with `sensitive: true` (`auth`) is only in the file when the admin asks for it. Bills (`orders`) are not exported.
+- `checksum` is `sha256:` and the hex SHA-256 over the canonical JSON (keys sorted, no spaces) of `data` (`checksumOf()`). It detects accidental damage, not deliberate edits. An HMAC signature can be added later as an optional feature.
+- **Export:** `GET /api/import-export/export` (admin) answers with the file as a download: JSON, but named `mcrs-export-<date>.mcrs` with the media type `application/vnd.mcrs+json`, so it is recognised as an MCRS export (the import's file picker offers `.mcrs` files); the page `/admin/import-export` links to it. Sensitive sections (the users) are left out unless the request has `?sensitive=true`: the page has a box "Include sensitive data", off by default, that adds it and shows a warning.
 - **Import runs in two steps:**
-  1. **Dry run** produces a compatibility report per module: *compatible*, *needs migration*, *module not installed (skipped)*, *module missing in file (left unchanged)*, *checksum failed*.
-  2. The admin confirms; the import then runs in one transaction. Mode: `replace` or `merge`.
-- Sections for modules that are not installed are never imported, only reported.
-- Admin only; the import module asks for the password again.
+  1. **Dry run:** `POST /api/import-export/dry-run` with the file as the body (`application/octet-stream`, so the core's 100 kB JSON limit does not apply; the module's own limit is `maxFileMb`, default 20; larger: 413 `import.tooLarge`). Nothing is written. The answer (`ImportReport`) has a `token`, `sameInstallation` (same fingerprint) and a status per section: _compatible_, _needsMigration_ (older schema; migrated already during the dry run), _incompatible_ (newer schema, or the migration failed), _checksumFailed_, _notInstalled_ (skipped), _missingInFile_ (left unchanged). `importable` is false when any section is incompatible or has a bad checksum; such a file is not imported at all (409 `import.notImportable`). Not an export file: 400 `import.invalidFile`.
+  2. **Confirmation:** `POST /api/import-export/import` with `{ token, mode, includeSensitive?, password }`. The admin's password is checked again through `auth@1`'s `checkPassword` (wrong or missing: 403 `import.passwordRequired`). The token belongs to that admin, is used once and expires after 30 minutes (410 `import.expired`). The import then runs in one transaction: `importData` of every section, then every section's `checkImport` (auth: an active admin must remain, else 409 `auth.lastAdmin`); anything that throws undoes all of it. Afterwards `afterImport` (stock reloads its in-memory levels) and `live.reset`, so every open screen loads its data again. Mode: `replace` or `merge`.
+- Sections for modules that are not installed are never imported, only reported. Sensitive sections (users) are only imported with `includeSensitive`; the page offers a box for it when the file has such a section.
+- Admin only.
 
 ---
 
 ## 16. Security summary
 
-| Topic | Decision |
-|---|---|
-| Passwords | argon2id, configurable minimum length |
-| Session | JWT in `HttpOnly` cookie, 12 h sliding, revocable through `tokenVersion` |
-| CSRF | Double-submit token header plus Origin check |
-| Brute force | Rate limit per IP and per user, generic error messages |
-| Authorization | Mandatory `access` on every route, enforced on the server |
-| Transport | `Secure` cookie flag configurable for plain-HTTP local networks |
-| Headers | `helmet`, CSP, body size limit |
-| Data | Soft delete by default, purge needs password |
-| Modules | Namespaced routes and collections, locked registry while running |
+| Topic         | Decision                                                                 |
+| ------------- | ------------------------------------------------------------------------ |
+| Passwords     | argon2id, configurable minimum length                                    |
+| Session       | JWT in `HttpOnly` cookie, 12 h sliding, revocable through `tokenVersion` |
+| CSRF          | Double-submit token header plus Origin check                             |
+| Brute force   | Rate limit per IP and per user, generic error messages                   |
+| Authorization | Mandatory `access` on every route, enforced on the server                |
+| Transport     | `Secure` cookie flag configurable for plain-HTTP local networks          |
+| Headers       | `helmet`, CSP, body size limit                                           |
+| Data          | Soft delete by default, purge needs password                             |
+| Modules       | Namespaced routes and collections, locked registry while running         |
 
 ---
 
 ## 17. Testing
 
 - **Vitest** for client and server (already configured by the Angular CLI scaffold).
-- **Contract conformance suites** in `packages/shared/conformance`, for example `runStorageConformance(factory)`. Anyone writing a replacement for `storage@1` (or any other contract) runs the suite against their module. A module that passes is a valid drop-in.
+- **Contract conformance suites** in `packages/shared/conformance`, for example `runStorageConformance(factory)`. Anyone writing a replacement for `storage@1` (or any other contract) runs the suite against their module. `createMemoryStorage()` in `@mcrs/shared/conformance` is a storage module that keeps everything in memory and passes the suite; it is the reference, and a stand-in for tests of other modules. A module that passes is a valid drop-in.
 - **Core tests:** loader errors (missing capability, duplicate provider, cycles), fingerprint stability, handshake diff, mandatory route access, guard rollback.
 - **API tests** with `supertest`: login, rate limit, CSRF rejection, idempotent order sending, concurrent sends of the last item (exactly one succeeds).
+- **Load tests for orders** (`modules/orders/server/hammer.test.ts`), over HTTP, each against the in-memory storage and against SQLite on a real file: 40 sends of the same order id at once store one order (one 201, the others 200, one event); among 30 parallel orders, the ones a guard rolls back leave no order, line or bill behind; 30 orders to the same table at once end up in one open bill with every line and the places 0, 1, 2, … of the bill without gaps or doubles; 20 orders for the last piece of a stock sell it once; paying while orders arrive loses no line, and the paid total matches the paid bill's lines.
 - **Client tests:** slot rendering with and without contributing modules, URL-based back navigation from the bill to the sub-category.
-- **Removal tests:** the system starts and works with each optional module removed individually.
+- **Removal tests** (`npm run test:removal`, `tools/removal-test.mjs`, also in CI): for every module of `mcrs.config.json` the real server is started once without it (fresh data folder, free port, API only). When another module then lacks a capability that only the removed one provided, or a required capability is gone, the start has to fail with the loader's message (`needs "<capability>", but no installed module provides it` / `MCRS needs a module that provides "<capability>"`); then it is started again without the module and everything that needs it, which has to work, unless that takes a required module with it. Otherwise the server has to start and pass a smoke test: health, first-run setup, login, and where the modules are there, a menu with an item, a table, sending an order, the bill and paying. The script also fails when a module imports another module's code (only the packages are shared).
 
 ---
 
 ## 18. Roadmap
 
-| Milestone | Content |
-|---|---|
-| M0 | Restructure the repo into the workspace layout; Express skeleton with proxy for `ng serve` |
-| M1 | `core-server`: config, loader, registry, fingerprints, router with access rules, events/hooks, error format |
-| M2 | `storage@1` contract, conformance suite, `storage-sqlite` |
-| M3 | `auth` with CSRF and rate limiting; `core-client` shell, slots, module generator, handshake and mismatch screen |
-| M4 | `settings` (cog, module overview), `dialogs` |
-| M5 | `catalog` and `tables` (admin side) |
-| M6 | `orders` (waiter flow, sending, paying, idempotency) |
-| M7 | `stock`, SSE/`live`, sold-out display |
-| M8 | `back-button`, `theme`, `i18n`, `reorder` |
-| M9 | `import-export`, `output`, `reports`, `cancellations` |
-| M10 | `pwa` and the HTTPS options |
+| Milestone | Content                                                                                                         |
+| --------- | --------------------------------------------------------------------------------------------------------------- |
+| M0        | Restructure the repo into the workspace layout; Express skeleton with proxy for `ng serve`                      |
+| M1        | `core-server`: config, loader, registry, fingerprints, router with access rules, events/hooks, error format     |
+| M2        | `storage@1` contract, conformance suite, `storage-sqlite`                                                       |
+| M3        | `auth` with CSRF and rate limiting; `core-client` shell, slots, module generator, handshake and mismatch screen |
+| M4        | `settings` (cog, module overview), `dialogs`                                                                    |
+| M5        | `catalog` and `tables` (admin side)                                                                             |
+| M6        | `orders` (waiter flow, sending, paying, idempotency)                                                            |
+| M7        | `stock`, SSE/`live`, sold-out display                                                                           |
+| M8        | `back-button`, `theme`, `i18n`, `reorder`                                                                       |
+| M9        | `import-export`, `output`, `reports`, `cancellations`                                                           |
+| M10       | `pwa` and the HTTPS options                                                                                     |
 
 ---
 
@@ -735,8 +1271,92 @@ Container format:
 1. **Dialogs:** this draft makes `dialog@1` a hard requirement of the modules that use popups, with no fallback in the core. The alternative is a small native `<dialog>` fallback in the core.
 2. **Mismatch policy default:** `block` (safer) or `warn`.
 3. **Draft location:** the draft bill lives on the client. If two waiters regularly share one table at the same time, a server-side draft would be better.
-4. **Restock on cancel:** default `true`; food that is already prepared may argue for `false`.
-5. **Sent lines without `cancellations`:** currently read-only. Alternative: admin may edit.
-6. **Password hashing library:** `argon2` needs a native build; bcrypt is the fallback if installation on the target device is a problem.
+4. **Restock on cancel:** default `true`; food that is already prepared may argue for `false`. It is one switch for all items (0.69); a per-category choice could follow.
+5. **Sent lines without `cancellations`:** read-only. Who may cancel: waiters and admins (decided for 0.68); stricter rules go into the guard `orders.order.cancelling`.
+6. ~~**Password hashing library:** `argon2` needs a native build; bcrypt is the fallback if installation on the target device is a problem.~~ Decided: argon2id from `node:crypto` (Node.js 24.7 and later), no native build and no fallback needed (12.1).
 7. **Capability versioning:** strict major version matching (this draft) versus semver ranges.
 8. **Fiscal rules:** none implemented (see non-goals).
+
+---
+
+## 20. Changelog
+
+| Version | Changes                                                                                                                                                                                                                                                                                                           |
+| ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0.77    | Continuous delivery: tag `vX.Y.Z` → release workflow (checks, package with built app, smoke test, GitHub release); `update-mcrs.cmd`/`tools/update.mjs` (backup, download, checksum, install keeping config and data, dependencies, rollback with `--version`); core-server declares `ajv` and `semver`.          |
+| 0.76    | Module author's handbook (`docs/module-authors.md`) with the example module `daily-special` (not installed by default); catalogue: the cancel guard and event are run by `orders` (since 0.68); `display` route area in 11.1.                                                                                     |
+| 0.75    | Production: `npm run build` + `npm start` (server through tsx, no bundle), `start-mcrs.cmd`/`.sh`, `npm run backup` (SQLite online backup, `--keep`), `docs/deployment.md`, release notes, version 1.0.0.                                                                                                         |
+| 0.74    | Required modules enforced at start (`REQUIRED_CAPABILITIES`: storage, auth, settings); removal tests for every module (`npm run test:removal`, in CI): clear refusal or start with smoke test (login, menu, order, payment); no module may import another.                                                        |
+| 0.73    | Server serves the built client (`clientDir`) and can speak HTTPS (`https`: cert and key); no inline critical CSS in production builds (CSP); `docs/https.md` compares plain HTTP, mkcert, Caddy and a real domain.                                                                                                |
+| 0.72    | Kill switch (13.8): handshake `serviceWorker`; without `pwa` the core unregisters service workers, deletes `ngsw:` caches and reloads a controlled page once.                                                                                                                                                     |
+| 0.71    | Offline queue (13.8): `REQUEST_QUEUE` contract, IndexedDB queue in `pwa` with retries and top-bar indicator; orders hand unanswered orders to it and show refusals.                                                                                                                                               |
+| 0.70    | `pwa` module (13.8): web manifest and icons, Angular service worker (`ngsw-config.json`, production, HTTPS or localhost), settings section with status, install and updates; modules' `public/` files served at `/<id>/` (11.5).                                                                                  |
+| 0.69    | Stock restocks after cancellations (13.4): listener on `orders.order.cancelled`, setting `restockOnCancel` (configSchema, settings section), `stock.changed` afterwards.                                                                                                                                          |
+| 0.68    | Cancellations (13.7): `orders@1` `cancelLines` with guard `orders.order.cancelling` and event `orders.order.cancelled`, `BillLineContext` for `bill.line.actions`, module `cancellations` with reason dialog, audit log and admin page.                                                                           |
+| 0.67    | `orders` provides `orders@1` (`listPaidBills`, `PaidBillSummary`); optional `AuthProvider.findUser`; module `reports` (13.6): summary per day, item, category, waiter, table; CSV and JSON export.                                                                                                                |
+| 0.66    | Bill view (13.3) and printed receipts (13.5) show the same item from several orders as one line (`mergeLines()`); stored lines stay one per order.                                                                                                                                                                |
+| 0.65    | Module `escpos-printer` (13.5): ESC/POS network printer as output target, settings for address, port, paper width and language, test print.                                                                                                                                                                       |
+| 0.64    | User page (12.1): `/admin/users` with create, edit (role checkboxes `waiter`, `admin`, `display`), activate, deactivate, reset password and delete; the admin's password in a dialog; auth needs `dialog@1`.                                                                                                      |
+| 0.63    | Area `display` (11.1, 12.1) for the role `display`; module `kitchen-display` (13.5): stored tickets, live board, Done.                                                                                                                                                                                            |
+| 0.62    | Output (13.5): `OutputJob`, routing rules as global setting (default: everything to every accepting target), deliveries with failures, admin page; `PaidBill.lines`.                                                                                                                                              |
+| 0.61    | Export file extension `.mcrs` (JSON inside, `application/vnd.mcrs+json`). Import (15): dry run with report and token (file as raw body, `maxFileMb`), confirmation with the password again (`AuthProvider.checkPassword`), one transaction, `checkImport`/`afterImport`, users only when asked for, `live.reset`. |
+| 0.60    | Export (15): sensitive sections (`ExportSection.sensitive`, `auth`) only with `?sensitive=true`, ticked on the export page.                                                                                                                                                                                       |
+| 0.59    | Import and export (15): container with fingerprint and per-module schema, `export.section@1` (multi), `collectionSection()`, canonical-JSON checksum, admin download; exportable: auth, settings, catalog, tables, stock.                                                                                         |
+| 0.58    | Reorder by dragging (11.2): grip on fine pointers, CDK drag and drop on the tiles, one request per drop.                                                                                                                                                                                                          |
+| 0.57    | Reorder module (11.2): move buttons in `list.row.controls`, the slot as a row of its own in the tiles; it needs no server part.                                                                                                                                                                                   |
+| 0.56    | Translation (11.5): German for every module and the core, keys for core screens, auth and dialogs, `check:i18n`, translation guide.                                                                                                                                                                               |
+| 0.55    | Translation (11.5): English in `i18n/en.json`, `use()` and fallback, language files copied by the generator, the `i18n` module without Transloco.                                                                                                                                                                 |
+| 0.54    | Theme module (11.4): Appearance section, `data-theme` per device, boot script against a flash of the wrong palette.                                                                                                                                                                                               |
+| 0.53    | Theming (11.4): tokens `on-danger`, `backdrop`, `shadow`; the core sets `data-mcrs-module` on pages and slot contributions; styling guide.                                                                                                                                                                        |
+| 0.52    | Back button (11.3): history depth, `data.parent` with parameters, area home as fallback, start pages without it.                                                                                                                                                                                                  |
+| 0.51    | Live updates (10): `catalog.changed`, `tables.changed`, `stock.changed` from the modules; waiter screens reload quietly.                                                                                                                                                                                          |
+| 0.50    | Realtime client (10): `LiveService` with `on`, `changes`, `status`, reconnect with backoff and resume, closed on logout.                                                                                                                                                                                          |
+| 0.49    | Realtime (10): `live@1` from the core, wire format, roles on resume, ring buffer of 200 and `live.reset`, shutdown.                                                                                                                                                                                               |
+| 0.48    | Quantity field (13.4): stock's field in the item form through `catalog.item.form.field`.                                                                                                                                                                                                                          |
+| 0.47    | Sold-out filter (13.4): levels kept in memory for the synchronous filter, other reasons kept, "Sold out" on the waiter screens.                                                                                                                                                                                   |
+| 0.46    | Reserving stock (13.4): guard details, `remaining` in `stock.soldOut`, `stock.changed` after the commit.                                                                                                                                                                                                          |
+| 0.45    | Stock levels (13.4): record per item with the item id, API under `/api/stock`, `stock@1` with `getLevel` and `listLevels`.                                                                                                                                                                                        |
+| 0.44    | Testing (17): load tests for orders (parallel sends, rollbacks, same table, last piece, paying while sending).                                                                                                                                                                                                    |
+| 0.43    | Paying (11.2, 13.3, step 6): pay endpoint, guard and event payloads, `orders_bills` v2, `BILL_CONTEXT` for `bill.footer.actions`, Pay with confirmation.                                                                                                                                                          |
+| 0.42    | Idempotent sending (13.3, step 5): 200 for an identical repeat, 409 `orders.orderConflict`, pending order on the client with "Send again".                                                                                                                                                                        |
+| 0.41    | Sending (13.3): body and limits, order of the checks, error codes, `SentOrder` as answer and event payload; orders needs `catalog@1`.                                                                                                                                                                             |
+| 0.40    | Notes on draft lines (13.3): note dialog, lines kept apart by note, one piece can get its own note; orders needs `dialog@1`.                                                                                                                                                                                      |
+| 0.39    | Bill bar and bill view (11.2, 13.3): slot `shell.bottom`, `GET /api/orders/bills/:tableId`, `orders_orders` and `orders_lines`.                                                                                                                                                                                   |
+| 0.38    | Draft bill (13.3): `DraftService` with local storage, `ORDER_DRAFT` in core-client, tap feedback on item tiles.                                                                                                                                                                                                   |
+| 0.37    | Waiter screens (13.1): addresses below a table, `GET /categories/:id/orderables`, greyed and disabled unavailable entries.                                                                                                                                                                                        |
+| 0.36    | Table selection (13.2, 13.3): `GET /api/orders/tables`, `/waiter/tables` with open bills highlighted.                                                                                                                                                                                                             |
+| 0.35    | Environment variables (4.2): `MCRS_CONFIG`.                                                                                                                                                                                                                                                                       |
+| 0.34    | Order (11.2, 13.1, 13.2): `list.row.controls` gets `LIST_ROW` with `move()`, on every admin row; stable order by `sortOrder`, then creation time.                                                                                                                                                                 |
+| 0.33    | Tables module (13.2): label rules, API under `/api/tables`, event, `tables@1`, admin list; the waiter's table page comes with orders.                                                                                                                                                                             |
+| 0.32    | Edit and delete (13.1): row actions, confirmation, deleting a category with its contents, `rev`/`ifRev` and `catalog.conflict`.                                                                                                                                                                                   |
+| 0.31    | Deactivation (13.1): Available switch, inherited unavailability, greyed look; unavailable items cannot be ordered.                                                                                                                                                                                                |
+| 0.30    | Item form (13.1): create and edit, messages as keys, `FORM_FIELD_HOST` for fields of other modules (11.2).                                                                                                                                                                                                        |
+| 0.29    | Catalog admin screens (13.1): addresses, tiles, "+" dialogs, typing prices; dialogs focus the first field of the content (11.6).                                                                                                                                                                                  |
+| 0.28    | Catalog data and API (13.1, 7.3): collections, two levels, validation, endpoints, deleting, reorder, events; `listOrderables` request optional.                                                                                                                                                                   |
+| 0.27    | Dialogs (11.6): `dialog@1` contract in shared, tokens in core-client, `dialogs` module on the Angular CDK, sizes and the sheet on small screens.                                                                                                                                                                  |
+| 0.26    | Module overview (12.2): `GET /api/settings/_modules`, no config blocks, section order, copy on plain HTTP, phone layout.                                                                                                                                                                                          |
+| 0.25    | Device and global settings (12.2): storage key, `GET`/`PUT /api/settings/:moduleId`, validation and errors, `settings@1`; `ctx.modules` in the module context (6.2).                                                                                                                                              |
+| 0.24    | Settings module (12.2): `/settings`, section contract in core-client, visibility rules, lazy accordions, `CURRENT_USER`; first `TranslateService` with `provideTranslations` and the `t` pipe (11.5); `settings@1` is the server side (7).                                                                        |
+| 0.23    | A session that ends while the app is open returns to `/login` (12.1); modules can contribute HTTP interceptors (11.1).                                                                                                                                                                                            |
+| 0.22    | Login screen and areas (11.1, 11.3, 12.1): area home pages and fallbacks, `AREA_ACCESS` guards, route `canActivate`, setup on `/login`, `/` redirect, password change, logout in the top bar.                                                                                                                     |
+| 0.21    | Client side of the handshake (9): app initializer, `CLIENT_API`, mismatch screen instead of the page, Reload and Continue anyway, failure does not stop the app.                                                                                                                                                  |
+| 0.20    | Client module generator (11.1, 4.1): when it runs, default export of `client/index.ts`, import forms, skipped and missing modules, `clientModuleVersions`.                                                                                                                                                        |
+| 0.19    | Client shell (11.1, 11.2, 11.4): `provideClientModules`, route areas and conflicts, start page, slot outlet and order, token file and new tokens.                                                                                                                                                                 |
+| 0.18    | User management and change-password (12.1): endpoints, `tokenVersion` rules, re-entered password, last active admin.                                                                                                                                                                                              |
+| 0.17    | CSRF (12.1, 10, 10.2): enforced by the core for all modules, cookie details, `csrf.badToken` and `csrf.badOrigin`, handshake exception.                                                                                                                                                                           |
+| 0.16    | Login rate limiting (12.1): lockout length, config keys, 429 `auth.tooManyAttempts`, parallel attempts, memory only.                                                                                                                                                                                              |
+| 0.15    | Sessions (12.1): JWT details, validity rules, sliding refresh, `sessionHours`, key file, login/logout/me answers.                                                                                                                                                                                                 |
+| 0.14    | First-run setup (12.1): `GET /api/auth/setup-status`, `POST /api/auth/setup` with 409 `auth.setupDone` once a user exists.                                                                                                                                                                                        |
+| 0.13    | `auth` users and passwords (12.1): argon2id from `node:crypto`, username and role rules, open decision 6 decided; `storage-sqlite` migrations and several processes (12.3).                                                                                                                                       |
+| 0.12    | `storage-sqlite` on `node:sqlite` (12.3); using collections before `migrate()` and shared storage checks (7.1).                                                                                                                                                                                                   |
+| 0.11    | Storage details every module has to get the same (7.1), the storage conformance suite and the in-memory reference storage (17).                                                                                                                                                                                   |
+| 0.10    | Storage contract (7.1): exact behaviour of every operation, `migrate()`, options with `tx`, error codes, collection and field rules, `createId()`.                                                                                                                                                                |
+| 0.9     | Handshake and health endpoints (9): request limits, answer with `api` and full fingerprints, what is never revealed, warning once per mismatch.                                                                                                                                                                   |
+| 0.8     | Route registry with mandatory access rules, error format with codes, request ids, logging and security headers (10); `ModuleRoutes` in the context (6.2); async `AuthProvider` (7.2).                                                                                                                             |
+| 0.7     | Events and hooks (8): ownership rules, priority, outbox, `Reject`, typed payloads; `ModuleEvents` and `ModuleHooks` in the context (6.2).                                                                                                                                                                         |
+| 0.6     | Server module entry, lifecycle order, capability rules, error handling and shutdown (6.2); `dataDir` and `getAll` in the module context.                                                                                                                                                                          |
+| 0.5     | Fingerprint details (sorting, encoding, shared SHA-256) and the registry freeze (6, 9).                                                                                                                                                                                                                           |
+| 0.4     | Added the dependency rules (6.1): capability providers, optional dependencies, start order and cycles.                                                                                                                                                                                                            |
+| 0.3     | Added the resolution rules for module sources (4.1).                                                                                                                                                                                                                                                              |
+| 0.2     | Added module sources (`path` and `package`) with the trust warning (4.1), environment variables (4.2) and the CI workflow in the repository layout.                                                                                                                                                               |
+| 0.1     | First complete draft.                                                                                                                                                                                                                                                                                             |
