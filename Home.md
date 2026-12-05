@@ -4,19 +4,26 @@ A modular cash register and order system for clubs, voluntary fire brigades, res
 events. It runs on a PC or laptop on site; the waiters' phones are the order pads. Everything beyond a
 small skeleton is a replaceable module.
 
-**Current version:** [1.1.0](https://github.com/Philip44-0/mcrs/releases/latest) · all milestones
-M00 to M10 done · still open: trying the HTTPS guide on a real phone
-([#77](https://github.com/Philip44-0/mcrs/issues/77)).
+**Current version:** [1.5.0](https://github.com/Philip44-0/mcrs/releases/latest) · all milestones
+M00 to M10 done.
+
+MCRS is not a certified fiscal cash register; check your local rules before using it for commercial
+sales.
 
 ## What it does
 
 - **Waiters** pick a table, tap items into a draft bill (with notes), send orders and close the bill
-  when the guests pay. Orders that get no answer wait on the phone and go out by themselves later.
-- **Kitchen and bar** get tickets on a kitchen display and on an ESC/POS network printer, routed by
-  rules (for example drinks to the bar printer).
+  when the guests pay, or note who pays later. Orders that get no answer wait on the phone and go out
+  by themselves later.
+- **Items with choices:** "Schnitzel with chips" and "Schnitzel with salad", each with its own name
+  and price, can share the stock of "Schnitzel".
+- **Kitchen and bar** get tickets on a kitchen display and on one or more ESC/POS network printers,
+  routed by rules (for example drinks to the bar printer).
 - **Administrators** manage users and roles, menu, prices, stock, tables and settings; see reports
-  with CSV and JSON export; cancel sent lines with a reason and a log; export and import the setup.
-- Live updates on every phone, light and dark mode, English and German, installable as an app.
+  with CSV and JSON export; mark noted bills as paid; cancel sent lines with a reason and a log;
+  close the till at the end of the day (backup first); export and import the setup.
+- Live updates on every phone, light and dark mode, English and German, installable as an app (with
+  HTTPS).
 
 ## Getting started
 
@@ -49,9 +56,9 @@ M00 to M10 done · still open: trying the HTTPS guide on a real phone
 | `auth`            | Users, roles, login, the user admin page (required)               |
 | `settings`        | The cog and the settings page (required)                          |
 | `dialogs`         | Popups (required while `auth` needs them)                         |
-| `catalog`         | Categories, sub-categories and items with prices                  |
+| `catalog`         | Categories, sub-categories, items and their choices, with prices  |
 | `tables`          | Table labels                                                      |
-| `orders`          | Bills, sending orders, paying                                     |
+| `orders`          | Bills, sending orders, paying, noting a bill to be paid later     |
 | `stock`           | Remaining quantities, sold out, restocking after cancellations    |
 | `back-button`     | The back button in the top bar                                    |
 | `theme`           | Light, dark or like the device                                    |
@@ -60,9 +67,10 @@ M00 to M10 done · still open: trying the HTTPS guide on a real phone
 | `import-export`   | The whole setup as one `.mcrs` file                               |
 | `output`          | Routing tickets and receipts to printers and displays             |
 | `kitchen-display` | The kitchen's screen at `/display`                                |
-| `escpos-printer`  | An ESC/POS network printer                                        |
+| `escpos-printer`  | One or more ESC/POS network printers                              |
 | `reports`         | Revenue per day, item, category, waiter, table; CSV and JSON      |
 | `cancellations`   | Cancelling sent lines with a reason and a log                     |
+| `till`            | Closing the till at the end of the day, with a backup first       |
 | `pwa`             | Installable app, app files on the phone, offline queue for orders |
 | `daily-special`   | The handbook's example module (not installed by default)          |
 
