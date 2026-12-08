@@ -1,4 +1,4 @@
-**MCRS 1.5**
+**MCRS 1.6**
 
 - [Home](Home)
 - [Specification](MCRS-Specification)
