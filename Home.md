@@ -4,7 +4,7 @@ A modular cash register and order system for clubs, voluntary fire brigades, res
 events. It runs on a PC or laptop on site; the waiters' phones are the order pads. Everything beyond a
 small skeleton is a replaceable module.
 
-**Current version:** [1.8.0](https://github.com/Philip44-0/mcrs/releases/latest) · all milestones
+**Current version:** [1.9.0](https://github.com/Philip44-0/mcrs/releases/latest) · all milestones
 M00 to M10 done.
 
 MCRS is not a certified fiscal cash register; check your local rules before using it for commercial
@@ -13,7 +13,7 @@ sales.
 ## What it does
 
 - **Waiters** pick a table, tap items into a draft bill (with notes), send orders and close the bill
-  when the guests pay (with change and tip), or note who pays later. Several groups at one table can split the bill: each pays or notes its own items. Orders that get no answer wait on the phone and go out
+  when the guests pay (with change and tip), or note who pays later. Several groups at one table can split the bill: each pays or notes its own items. Tables with picked but unsent items are marked, and one button clears them. Orders that get no answer wait on the phone and go out
   by themselves later.
 - **Items with choices:** "Schnitzel with chips" and "Schnitzel with salad", each with its own name
   and price, can share the stock of "Schnitzel". A choice can also count down a side such as
