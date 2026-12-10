@@ -4,7 +4,7 @@ A modular cash register and order system for clubs, voluntary fire brigades, res
 events. It runs on a PC or laptop on site; the waiters' phones are the order pads. Everything beyond a
 small skeleton is a replaceable module.
 
-**Current version:** [1.6.0](https://github.com/Philip44-0/mcrs/releases/latest) · all milestones
+**Current version:** [1.7.0](https://github.com/Philip44-0/mcrs/releases/latest) · all milestones
 M00 to M10 done.
 
 MCRS is not a certified fiscal cash register; check your local rules before using it for commercial
@@ -13,7 +13,7 @@ sales.
 ## What it does
 
 - **Waiters** pick a table, tap items into a draft bill (with notes), send orders and close the bill
-  when the guests pay (with change and tip), or note who pays later. Orders that get no answer wait on the phone and go out
+  when the guests pay (with change and tip), or note who pays later. Several groups at one table can split the bill: each pays or notes its own items. Orders that get no answer wait on the phone and go out
   by themselves later.
 - **Items with choices:** "Schnitzel with chips" and "Schnitzel with salad", each with its own name
   and price, can share the stock of "Schnitzel". A choice can also count down a side such as
@@ -60,7 +60,7 @@ sales.
 | `dialogs`         | Popups (required while `auth` needs them)                         |
 | `catalog`         | Categories, sub-categories, items and their choices, with prices  |
 | `tables`          | Table labels                                                      |
-| `orders`          | Bills, orders, paying with change and tip, noting a bill        |
+| `orders`          | Bills, orders, paying and noting (also a part of a bill)        |
 | `stock`           | Remaining quantities, sides, sold out, restocking                |
 | `back-button`     | The back button in the top bar                                    |
 | `theme`           | Light, dark or like the device                                    |
