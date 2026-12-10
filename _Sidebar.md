@@ -12,6 +12,7 @@
 - [Translating](https://github.com/Philip44-0/mcrs/blob/main/docs/translating.md)
 - [Releasing](https://github.com/Philip44-0/mcrs/blob/main/docs/releasing.md)
 - [Contributing](https://github.com/Philip44-0/mcrs/blob/main/docs/CONTRIBUTING.md)
+- [Fiscal requirements](https://github.com/Philip44-0/mcrs/blob/main/docs/fiscal-requirements.md)
 
 **Project**
 

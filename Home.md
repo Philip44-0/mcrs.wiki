@@ -38,6 +38,7 @@ sales.
 | style a module                     | [Styling guide](https://github.com/Philip44-0/mcrs/blob/main/docs/styling.md)                                                        |
 | make a release                     | [Releasing](https://github.com/Philip44-0/mcrs/blob/main/docs/releasing.md)                                                          |
 | contribute                         | [Contributing](https://github.com/Philip44-0/mcrs/blob/main/docs/CONTRIBUTING.md)                                                    |
+| check fiscal rules (RKSV)          | [Fiscal requirements](https://github.com/Philip44-0/mcrs/blob/main/docs/fiscal-requirements.md)                                      |
 | understand the whole design        | [Specification](MCRS-Specification) (copy) · [in the repository](https://github.com/Philip44-0/mcrs/blob/main/docs/specification.md) |
 
 ## Installing in short
