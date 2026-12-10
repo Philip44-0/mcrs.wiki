@@ -4,7 +4,7 @@ A modular cash register and order system for clubs, voluntary fire brigades, res
 events. It runs on a PC or laptop on site; the waiters' phones are the order pads. Everything beyond a
 small skeleton is a replaceable module.
 
-**Current version:** [1.7.0](https://github.com/Philip44-0/mcrs/releases/latest) · all milestones
+**Current version:** [1.8.0](https://github.com/Philip44-0/mcrs/releases/latest) · all milestones
 M00 to M10 done.
 
 MCRS is not a certified fiscal cash register; check your local rules before using it for commercial
@@ -17,7 +17,7 @@ sales.
   by themselves later.
 - **Items with choices:** "Schnitzel with chips" and "Schnitzel with salad", each with its own name
   and price, can share the stock of "Schnitzel". A choice can also count down a side such as
-  "Chips".
+  "Chips". A choice without a price uses the price of its item.
 - **Kitchen and bar** get tickets on a kitchen display and on one or more ESC/POS network printers,
   routed by rules (for example drinks to the bar printer).
 - **Administrators** manage users and roles, menu, prices, stock, tables and settings; see reports
